@@ -60,10 +60,14 @@ async function tableRoute(req, res, id) {
   if (req.method !== 'POST') return reply(res, 405, { error: 'Método no permitido.' });
   if (Number(req.headers['content-length']) > 16000) return reply(res, 413, { error: 'Vista de jugadores demasiado grande.' });
   try {
-    const { writer, board } = await readJson(req, 16000);
-    if (!/^[0-9a-f-]{36}$/.test(writer) || !board) return reply(res, 400, { error: 'Mesa inválida.' });
+    const { writer, board, close } = await readJson(req, 16000);
+    if (!/^[0-9a-f-]{36}$/.test(writer) || (!board && close !== true)) return reply(res, 400, { error: 'Mesa inválida.' });
     const latest = tables.get(id);
     if (latest && latest.writer !== writer) return reply(res, 403, { error: 'Solo el director puede publicar en esa mesa.' });
+    if (close === true) {
+      tables.delete(id);
+      return reply(res, 200, { ok: true });
+    }
     if (!latest && tables.size >= 300) return reply(res, 503, { error: 'No hay espacio para otra mesa.' });
     const theme = Object.hasOwn(visualThemes, board.theme) ? board.theme : 'gothic';
     const map = board.map ? normalizeKit({ theme, scenes: [{ title: 'Mapa', map: board.map }] }).scenes[0].map : null;

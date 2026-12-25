@@ -44,7 +44,7 @@ function blankScene() {
 
 function loadSession(id) {
   try {
-    const saved = JSON.parse(localStorage.getItem('forja-testigo:' + id) || 'null');
+    const saved = JSON.parse(localStorage.getItem('forja-partida:v1:' + id) || 'null');
     if (saved?.scenes && !Array.isArray(saved.scenes)) return saved;
   } catch { /* use a fresh session */ }
   return { current: 0, scenes: {} };
@@ -72,7 +72,7 @@ export function mountDirector({ root, campaign, keyInput, onKit, onClose }) {
 
   function message(value) { byId('master-status').textContent = value; }
   function save() {
-    try { localStorage.setItem('forja-testigo:' + campaign.id, JSON.stringify(session)); }
+    try { localStorage.setItem('forja-partida:v1:' + campaign.id, JSON.stringify(session)); }
     catch { message('La sesión no se pudo guardar en este navegador.'); }
   }
 
@@ -269,7 +269,7 @@ export function mountDirector({ root, campaign, keyInput, onKit, onClose }) {
       <div class="actions"><button type="button" id="master-share">Compartir mesa</button><button type="button" id="master-close">Volver a la campaña</button></div></div>
     <div id="master-share-tools" class="surface share-tools" hidden>
       <label>Enlace para jugadores<input id="master-link" readonly></label>
-      <div class="actions"><a id="master-player" class="button" target="_blank" rel="noopener">Abrir vista de jugadores</a><button type="button" id="master-copy">Copiar enlace</button></div>
+      <div class="actions"><a id="master-player" class="button" target="_blank" rel="noopener">Abrir vista de jugadores</a><button type="button" id="master-copy">Copiar enlace</button><button type="button" id="master-stop-share" hidden>Dejar de compartir</button></div>
       <p class="muted">Solo se publica el material que reveles y las fichas visibles. El enlace caduca tras tres horas sin actualizaciones.</p>
     </div>
     <div class="master-nav"><label>Escena<select id="master-scenes"></select></label>
@@ -365,6 +365,7 @@ export function mountDirector({ root, campaign, keyInput, onKit, onClose }) {
       await serverRequest('/table/' + room, { writer, board: publicBoard(state(), kit, active()) });
       if (destroyed) return;
       share = true;
+      byId('master-stop-share').hidden = false;
       publish();
       message('Mesa compartida. Los jugadores solo verán lo que reveles.');
     } catch (error) { if (!destroyed) message(error.message + ' La vista local sigue disponible.'); }
@@ -372,6 +373,19 @@ export function mountDirector({ root, campaign, keyInput, onKit, onClose }) {
   byId('master-copy').onclick = async () => {
     try { await navigator.clipboard.writeText(byId('master-link').value); message('Enlace copiado.'); }
     catch { byId('master-link').select(); message('Selecciona y copia el enlace.'); }
+  };
+  byId('master-stop-share').onclick = async () => {
+    share = false;
+    clearTimeout(timer);
+    try {
+      await publishing.catch(() => {});
+      await serverRequest('/table/' + room, { writer, close: true });
+      if (destroyed) return;
+      byId('master-share-tools').hidden = true;
+      byId('master-stop-share').hidden = true;
+      if (channel) channel.postMessage({ board: {} });
+      message('Mesa retirada del enlace de jugadores.');
+    } catch (error) { if (!destroyed) message(error.message); }
   };
   byId('master-prepare').onclick = async () => {
     if (request) return;

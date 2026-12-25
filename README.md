@@ -6,6 +6,10 @@ La aplicación usa Gemini. Por defecto solicita la generación a un servicio Nod
 
 Las campañas se guardan en la biblioteca del navegador y se pueden exportar como JSON. El PDF se descarga directamente con portada, índice navegable, numeración y recuadros para lectura en voz alta. Las estadísticas y perfiles caseros requieren revisión del director de juego.
 
+Abre una campaña y selecciona **Dirigir campaña** para leer el guion por escenas, mover fichas, llevar las rondas y guardar notas privadas. **Compartir mesa** crea un enlace de solo lectura para los jugadores. El enlace muestra el mapa, el texto y las fichas que se revelen, caduca tras tres horas sin actualizaciones y puede cerrarse desde la mesa. Las sugerencias de tesoros, encuentros, desvíos y cambios de trama usan el contexto de la escena.
+
+Los mapas, retratos y portadas se renderizan en el navegador según el material de campaña y se colocan en el PDF. Desde la galería del director se puede usar una clave con cuota de Gemini Imagen para sustituir una portada o un retrato por una ilustración adicional. Las ilustraciones de ese tipo se guardan localmente en IndexedDB.
+
 ## Servicio de generación
 
 Usa Node 24 y ejecuta `npm start`. Configura `GEMINI_API_KEY` en el entorno del servidor. `WEB_ORIGIN` acepta el origen de la web y usa `https://ercote123.github.io` por defecto. La ruta `/health` indica si el secreto está configurado.

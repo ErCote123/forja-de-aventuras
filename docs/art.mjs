@@ -85,7 +85,8 @@ export function coverArt(campaign, kit) {
   ctx.globalAlpha = 1;
   const base = 419;
   const sx = 383 + rand() * 60;
-  if (kit.theme === 'coast') {
+  const motif = [kit.cover, campaign.title, campaign.sections.synopsis?.slice(0, 1200)].join(' ');
+  if (kit.theme === 'coast' || /faro|lighthouse|marea|embarcadero|submarin|mariner/i.test(motif)) {
     for (let i = 0; i < 32; i++) {
       const y = 410 + i * 6;
       const x = rand() * w;
