@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Crea, edita y guarda aventuras originales para tu mesa de rol.">
+  <meta name="color-scheme" content="dark">
+  <title>Crónicas del Velo · Generador de campañas de rol</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.mjs" type="module"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="shell top-inner">
+      <a class="brand" href="./" aria-label="Crónicas del Velo, inicio"><span aria-hidden="true">✦</span> Crónicas del Velo</a>
+      <nav aria-label="Principal"><a href="#crear">Crear campaña</a><a href="#biblioteca">Biblioteca</a></nav>
+    </div>
+  </header>
+  <main>
+    <section class="hero has-art">
+      <div class="shell hero-inner">
+        <p class="kicker">Cuaderno del director de juego</p>
+        <h1>Tu próxima<br>gran <em>aventura.</em></h1>
+        <p>Genera una campaña de rol con escenas, personajes, pistas y decisiones listas para preparar tu próxima sesión.</p>
+        <a class="button primary" href="#crear">Crear una campaña</a>
+      </div>
+    </section>
+    <div class="shell workspace">
+      <section id="crear" aria-labelledby="create-title">
+        <div class="section-title"><h2 id="create-title">Diseña tu campaña</h2></div>
+        <form id="form" class="surface">
+          <label>Título <span>(opcional)</span><input name="title" maxlength="120" placeholder="La marea de los olvidados"></label>
+          <div class="fields">
+            <label>Sistema<select name="system"><option>Daggerheart</option><option>D&amp;D 5e</option><option>Pathfinder 2e</option><option>Reglas propias</option></select></label>
+            <label>Ambientación<select name="genre"><option value="fantasia">Fantasía oscura</option><option value="misterio">Misterio</option><option value="espacio">Ciencia ficción</option></select></label>
+            <label>Duración<select name="sessions"><option value="1">One-shot · 1 sesión</option><option value="3">Mini campaña · 3 sesiones</option><option value="6">Campaña · 6 sesiones</option></select></label>
+            <label>Jugadores<select name="players"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
+          </div>
+          <label>Premisa <span>(opcional)</span><textarea name="premise" rows="3" maxlength="3000" placeholder="Un faro se enciende cada noche en el fondo del mar…"></textarea></label>
+          <details>
+            <summary>Usar Gemini con tu propia clave</summary>
+            <p class="muted" id="key-help">La clave y la premisa se envían a Google al generar con Gemini. La clave no se guarda en la biblioteca.</p>
+            <label>Clave de Google AI Studio<input name="key" type="password" autocomplete="off" aria-describedby="key-help"></label>
+            <button type="submit" value="gemini">Generar con Gemini</button>
+          </details>
+          <div class="actions"><button type="submit" value="local" class="primary">Generar campaña</button></div>
+          <p id="status" role="status" hidden></p>
+        </form>
+      </section>
+      <section id="biblioteca" aria-labelledby="library-title">
+        <div class="section-title"><h2 id="library-title">Biblioteca</h2><label class="button import">Importar JSON<input type="file" id="import" accept=".json,application/json"></label></div>
+        <p class="muted">Tus campañas se guardan en este navegador.</p>
+        <div id="library" class="library"></div>
+        <p id="library-status" role="status" hidden></p>
+      </section>
+      <section id="editor" aria-labelledby="editor-title" hidden>
+        <div class="section-title"><h2 id="editor-title" tabindex="-1">Editar campaña</h2><span id="save-status" class="muted" role="status"></span></div>
+        <div id="editor-body" class="surface"></div>
+      </section>
+    </div>
+  </main>
+  <article id="print" aria-hidden="true"></article>
+  <footer class="shell footer">Crónicas del Velo</footer>
+</body>
+</html>
