@@ -1,10 +1,11 @@
 import { campaignSettings, generateGemini, genreLabel, normalize, sections } from './generator.mjs';
 import { readSource } from './source.mjs';
 import { downloadPdf } from './pdf.mjs';
+import { mountDirector } from './director.mjs';
+import { serverRequest } from './table-share.mjs';
 
 const storageKey = 'forja-de-aventuras:v2';
 const legacyStorageKey = 'cronicas-del-velo:v1';
-const centralApi = 'https://forja-de-aventuras-api.onrender.com';
 const form = document.querySelector('#form');
 const library = document.querySelector('#library');
 const libraryStatus = document.querySelector('#library-status');
@@ -15,8 +16,10 @@ const status = document.querySelector('#status');
 const sourceInput = document.querySelector('#source');
 const cancel = document.querySelector('#cancel');
 const generate = document.querySelector('#generate');
+const director = document.querySelector('#director');
 let campaigns = [];
 let currentRequest;
+let closeDirector;
 
 function message(node, text) {
   node.textContent = text;
@@ -95,6 +98,8 @@ function field(name, value, onChange, limit, multiline = false) {
 }
 
 function openEditor(campaign, saved = true) {
+  closeDirector?.();
+  closeDirector = undefined;
   const draft = structuredClone(campaign);
   saveStatus.textContent = saved ? 'Guardado en este navegador' : 'Pendiente de guardar';
   const save = () => {
@@ -105,6 +110,25 @@ function openEditor(campaign, saved = true) {
     if (upsert(normalize(draft), saveStatus)) saveStatus.textContent = 'Guardado en este navegador';
   };
   const controls = element('div', '', 'actions');
+  const enterDirector = () => {
+    try {
+      const current = normalize(draft);
+      editor.hidden = true;
+      closeDirector = mountDirector({
+        root: director, campaign: current, keyInput: () => form.elements.key.value.trim(),
+        onKit: kit => { draft.kit = kit; save(); },
+        onClose: () => {
+          closeDirector = undefined;
+          editor.hidden = false;
+          document.querySelector('#editor-title').focus();
+          editor.scrollIntoView();
+        },
+      });
+    } catch (error) {
+      editor.hidden = false;
+      saveStatus.textContent = error.message;
+    }
+  };
   const pdfButton = button('Descargar PDF', async () => {
     pdfButton.disabled = true;
     pdfButton.textContent = 'Maquetando PDF…';
@@ -118,6 +142,7 @@ function openEditor(campaign, saved = true) {
     }
   });
   controls.append(
+    button('Dirigir campaña', enterDirector),
     button('Exportar JSON', () => exportJson(draft)),
     pdfButton,
     button('Eliminar campaña', () => {
@@ -155,17 +180,7 @@ updateMode();
 cancel.addEventListener('click', () => currentRequest?.abort());
 
 async function sharedGeneration(settings, source, signal) {
-  const response = await fetch(centralApi + '/generate', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    signal: AbortSignal.any([signal, AbortSignal.timeout(240000)]),
-    body: JSON.stringify({ settings, source }),
-  });
-  const data = await response.json().catch(() => null);
-  if (!response.ok || !data) {
-    throw new Error(data?.error || 'Gemini compartido no está disponible. Inténtalo más tarde o usa tu propia clave.');
-  }
-  return normalize(data);
+  return normalize(await serverRequest('/generate', { settings, source }, signal));
 }
 
 form.addEventListener('submit', async event => {

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Mesa de jugadores · Forja de Aventuras</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./player.mjs"></script>
+</head>
+<body>
+  <main class="shell player-view">
+    <p class="kicker">Forja de Aventuras · Vista de jugadores</p>
+    <h1 id="player-title">Mesa de juego</h1>
+    <p id="player-status" class="muted" role="status">Conectando con el director…</p>
+    <blockquote id="player-read" hidden></blockquote>
+    <section id="player-board" aria-label="Mapa compartido" hidden>
+      <h2 id="player-map-name"></h2>
+      <canvas id="player-map" width="900" height="600" aria-label="Mapa y fichas visibles"></canvas>
+      <ul id="player-tokens" class="player-tokens"></ul>
+    </section>
+    <p id="player-extra" class="scene-card multiline" hidden></p>
+  </main>
+</body>
+</html>

@@ -1,9 +1,7 @@
 import { genreLabel, sections } from './generator.mjs';
+import { campaignKit } from './director-data.mjs';
+import { coverArt, mapArt, paletteFor, portraitArt, savedArt } from './art.mjs';
 
-const ink = '#18292D';
-const teal = '#275B59';
-const bronze = '#A06237';
-const paper = '#F8F5ED';
 let pdfLibrary;
 
 function loadScript(path) {
@@ -29,23 +27,11 @@ function getPdfMake() {
   return pdfLibrary;
 }
 
-async function coverImage() {
-  const response = await fetch(new URL('./portada.png', import.meta.url));
-  if (!response.ok) return null;
-  const blob = await response.blob();
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = reject;
-    reader.readAsDataURL(blob);
-  });
-}
-
 function clean(value) {
   return value.replace(/[\u2010\u2011\u2012\u2013\u2014]/g, '-').replace(/\*\*/g, '');
 }
 
-function sectionBlocks(value) {
+function sectionBlocks(value, palette) {
   const blocks = [];
   for (const raw of value.split(/\r?\n/)) {
     const line = clean(raw.trim());
@@ -55,11 +41,11 @@ function sectionBlocks(value) {
       blocks.push({ text: line.replace(/^#+\s+/, ''), style: line.startsWith('###') ? 'scene' : 'subheading', headlineLevel: 1 });
     } else if (narration) {
       blocks.push({
-        table: { widths: ['*'], body: [[{ text: narration[1] || narration[2], style: 'reading', fillColor: '#E8EFEB' }]] },
+        table: { widths: ['*'], body: [[{ text: narration[1] || narration[2], style: 'reading', fillColor: palette.box }]] },
         layout: {
           hLineWidth: () => 0,
           vLineWidth: i => i === 0 ? 2 : 0,
-          vLineColor: () => teal,
+          vLineColor: () => palette.accent,
           paddingLeft: () => 10,
           paddingRight: () => 10,
           paddingTop: () => 8,
@@ -76,14 +62,22 @@ function sectionBlocks(value) {
   return blocks;
 }
 
-export function pdfDocument(campaign, art) {
+export function pdfDocument(campaign, artwork = {}) {
+  const kit = campaignKit(campaign);
+  const palette = paletteFor(kit);
+  const { ink, accent, paper, light } = palette;
+  const used = new Set();
+  const imageWithCaption = (image, name, fit) => ({
+    stack: [{ image, fit }, { text: clean(name), style: 'caption', margin: [0, 4, 0, 0] }],
+    unbreakable: true, margin: [0, 0, 0, 9],
+  });
   const title = clean(campaign.title);
   const meta = [campaign.system, genreLabel(campaign.genre), campaign.sessions + (campaign.sessions === 1 ? ' sesión' : ' sesiones'), campaign.players + ' jugadores'].map(clean).join('  ·  ');
   const content = [
     { text: 'FORJA DE AVENTURAS', style: 'imprint' },
     { text: title, style: 'coverTitle' },
     { text: meta, style: 'coverMeta' },
-    art ? { image: art, fit: [350, 240], margin: [0, 12, 0, 18] } : null,
+    artwork.cover ? { image: artwork.cover, fit: [350, 243], margin: [0, 12, 0, 18] } : null,
     { text: 'GUÍA PARA EL DIRECTOR DE JUEGO', style: 'imprint', margin: [0, 12, 0, 6] },
     campaign.sourceName ? { text: 'Documento base: ' + clean(campaign.sourceName), style: 'coverNote' } : null,
     { toc: { title: { text: 'Índice de dirección', style: 'heading', id: 'indice' }, textStyle: 'tocRow', numberStyle: 'tocNumber', textMargin: [0, 3, 0, 6] }, pageBreak: 'before' },
@@ -91,15 +85,45 @@ export function pdfDocument(campaign, art) {
   for (const [id, label] of Object.entries(sections)) {
     if (!campaign.sections[id]) continue;
     content.push({ text: label, tocItem: true, style: 'heading', pageBreak: 'before' });
-    content.push(...sectionBlocks(campaign.sections[id]));
+    if (id === 'scenes' && artwork.maps) {
+      for (const [index, scene] of kit.scenes.entries()) {
+        content.push({
+          text: scene.session ? clean(scene.session) + '  /  Escena ' + (index + 1) : 'Escena ' + (index + 1),
+          style: 'caption', margin: [0, 7, 0, 2], ...(index ? { pageBreak: 'before' } : {}),
+        });
+        content.push({ text: clean(scene.title), style: 'subheading', headlineLevel: 1 });
+        if (artwork.maps[scene.id]) content.push(imageWithCaption(artwork.maps[scene.id], scene.map.name + ' · Plano de juego', [347, 201]));
+        const people = scene.npcs.filter(name => artwork.portraits?.[name] && !used.has(name)).slice(0, 3);
+        if (people.length) {
+          people.forEach(name => used.add(name));
+          content.push({ columns: people.map(name => ({
+            width: 90, ...imageWithCaption(artwork.portraits[name], name, [78, 82]),
+          })), columnGap: 10 });
+        }
+        content.push(...sectionBlocks(scene.story, palette));
+      }
+    } else {
+      if (id === 'cast') {
+        const remaining = kit.portraits.filter(person => artwork.portraits?.[person.name] && !used.has(person.name));
+        for (let i = 0; i < remaining.length; i += 3) {
+          content.push({ columns: remaining.slice(i, i + 3).map(person => ({
+            width: 106, ...imageWithCaption(artwork.portraits[person.name], person.name, [93, 111]),
+          })), columnGap: 10 });
+        }
+      }
+      content.push(...sectionBlocks(campaign.sections[id], palette));
+    }
   }
   return {
     pageSize: 'A5',
     pageMargins: [36, 44, 36, 44],
     info: { title, subject: 'Guía de campaña de rol', creator: 'Forja de Aventuras' },
-    background: (page, size) => ({ canvas: [{
-      type: 'rect', x: 0, y: 0, w: size.width, h: size.height, color: page === 1 ? ink : paper,
-    }] }),
+    background: (page, size) => ({ canvas: [
+      { type: 'rect', x: 0, y: 0, w: size.width, h: size.height, color: page === 1 ? ink : paper },
+      { type: 'rect', x: 18, y: 16, w: size.width - 36, h: size.height - 32, lineWidth: .45, lineColor: page === 1 ? light : accent },
+      { type: 'line', x1: 36, y1: 36, x2: size.width - 36, y2: 36, lineWidth: .45, lineColor: page === 1 ? ink : accent },
+      { type: 'line', x1: 36, y1: size.height - 36, x2: size.width - 36, y2: size.height - 36, lineWidth: .45, lineColor: page === 1 ? ink : accent },
+    ] }),
     header: page => page > 1 ? { text: title, style: 'running', margin: [36, 19, 36, 0] } : null,
     footer: (page, count) => page > 1 ? {
       columns: [{ text: 'Índice de dirección', linkToDestination: 'indice' }, { text: page + ' / ' + count, alignment: 'right' }],
@@ -109,28 +133,40 @@ export function pdfDocument(campaign, art) {
     pageBreakBefore: (current, following) => current.headlineLevel === 1 && following.length === 0,
     defaultStyle: { font: 'Roboto', fontSize: 10.5, lineHeight: 1.15, color: ink },
     styles: {
-      imprint: { fontSize: 10, bold: true, color: '#EFC389', characterSpacing: 2 },
+      imprint: { fontSize: 10, bold: true, color: light, characterSpacing: 2 },
       coverTitle: { fontSize: 34, bold: true, color: '#FFFFFF', lineHeight: 1.03, margin: [0, 29, 0, 15] },
       coverMeta: { fontSize: 11, color: '#E4E9E4', margin: [0, 0, 0, 10] },
       coverNote: { fontSize: 9, color: '#E4E9E4' },
       heading: { fontSize: 26, bold: true, color: ink, margin: [0, 10, 0, 15] },
-      subheading: { fontSize: 15, bold: true, color: teal, margin: [0, 10, 0, 6] },
-      scene: { fontSize: 12, bold: true, color: bronze, margin: [0, 7, 0, 4] },
+      subheading: { fontSize: 15, bold: true, color: accent, margin: [0, 6, 0, 6] },
+      scene: { fontSize: 12, bold: true, color: accent, margin: [0, 7, 0, 4] },
       reading: { fontSize: 10.25, italics: true, color: ink, lineHeight: 1.13 },
-      running: { fontSize: 8, color: teal },
-      tocRow: { fontSize: 13, color: teal },
-      tocNumber: { fontSize: 12, bold: true, color: bronze },
+      caption: { fontSize: 8.5, bold: true, color: accent },
+      running: { fontSize: 8, color: accent },
+      tocRow: { fontSize: 13, color: accent },
+      tocNumber: { fontSize: 12, bold: true, color: accent },
     },
     content,
   };
 }
 
 export async function downloadPdf(campaign) {
-  const [pdfMake, art] = await Promise.all([getPdfMake(), coverImage().catch(() => null)]);
+  const kit = campaignKit(campaign);
+  const [pdfMake, cover, ...portraits] = await Promise.all([
+    getPdfMake(), savedArt(campaign, 'cover'),
+    ...kit.portraits.map(person => savedArt(campaign, 'portrait', person.name)),
+  ]);
+  const artwork = {
+    cover: cover || coverArt(campaign, kit).toDataURL('image/jpeg', .88),
+    maps: Object.fromEntries(kit.scenes.map(scene => [scene.id, mapArt(kit, scene).toDataURL('image/jpeg', .86)])),
+    portraits: Object.fromEntries(kit.portraits.map((person, i) => [
+      person.name, portraits[i] || portraitArt(campaign, kit, person).toDataURL('image/jpeg', .86),
+    ])),
+  };
   const filename = campaign.title.replace(/[^\p{L}\p{N}-]+/gu, '-').replace(/^-|-$/g, '') || 'aventura';
   return new Promise((resolve, reject) => {
     try {
-      pdfMake.createPdf(pdfDocument(campaign, art)).download(filename + '.pdf', resolve);
+      pdfMake.createPdf(pdfDocument(campaign, artwork)).download(filename + '.pdf', resolve);
     } catch (error) {
       reject(error);
     }
