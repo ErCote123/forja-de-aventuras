@@ -37,13 +37,13 @@
             <label>Jugadores<select name="players"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
           </div>
           <label>Premisa <span>(opcional)</span><textarea name="premise" rows="3" maxlength="3000" placeholder="Un faro se enciende cada noche en el fondo del mar…"></textarea></label>
+          <div class="actions"><button type="submit" value="local" class="primary">Generar campaña</button></div>
           <details>
             <summary>Usar Gemini con tu propia clave</summary>
             <p class="muted" id="key-help">La clave y la premisa se envían a Google al generar con Gemini. La clave no se guarda en la biblioteca.</p>
             <label>Clave de Google AI Studio<input name="key" type="password" autocomplete="off" aria-describedby="key-help"></label>
             <button type="submit" value="gemini">Generar con Gemini</button>
           </details>
-          <div class="actions"><button type="submit" value="local" class="primary">Generar campaña</button></div>
           <p id="status" role="status" hidden></p>
         </form>
       </section>
