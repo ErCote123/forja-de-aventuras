@@ -2,3 +2,4 @@
 .env*
 API_Keys.txt
 node_modules/
+output/pdf/

@@ -89,7 +89,7 @@ export async function generateGemini(rawSettings, key, rawSource, { model = 'gem
   const prompt = [
     'Eres responsable de la edición narrativa y de mesa de una aventura de rol. Escribe prosa específica con continuidad causal.',
     instructions[settings.mode],
-    'Formato en cada apartado: Markdown limitado. Usa ## para subtítulos, ### para escenas, > para texto que se lee a jugadores, y - para listas. Separa párrafos con líneas en blanco. No uses tablas Markdown.',
+    'Formato en cada apartado: Markdown limitado. Usa ## para subtítulos, ### para escenas, > al inicio de su propia línea para texto que se lee a jugadores, y - para listas. Separa párrafos con líneas en blanco. No pongas > dentro de una viñeta. No uses tablas Markdown.',
     'SINOPSIS: conflicto, qué lo causó, consecuencias concretas, qué sabe el director y qué ignoran los jugadores.',
     'PREPARACIÓN: una sesión cero breve, vínculos para PJ, gancho inmediato, herramientas y cronología si nadie interviene.',
     'ESCENAS: numera las sesiones y escribe 3 o más escenas distintas por sesión. Para cada escena: título, objetivo, llegada, lectura en voz alta específica, diálogo o acciones de PNJ, pruebas con consecuencias, opciones concretas, pistas, resultados y enlace causal a la siguiente escena. Una pista esencial debe sobrevivir a un fallo.',

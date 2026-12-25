@@ -50,11 +50,12 @@ function sectionBlocks(value) {
   for (const raw of value.split(/\r?\n/)) {
     const line = clean(raw.trim());
     if (!line) continue;
+    const narration = /^>\s*(.+)|^(?:[-*]\s+)?(?:Lectura en voz alta|Texto para leer|Read aloud)\s*:\s*>?\s*(.+)/i.exec(line);
     if (/^#{1,4}\s/.test(line)) {
       blocks.push({ text: line.replace(/^#+\s+/, ''), style: line.startsWith('###') ? 'scene' : 'subheading', headlineLevel: 1 });
-    } else if (line.startsWith('>')) {
+    } else if (narration) {
       blocks.push({
-        table: { widths: ['*'], body: [[{ text: line.replace(/^>\s*/, ''), style: 'reading', fillColor: '#E8EFEB' }]] },
+        table: { widths: ['*'], body: [[{ text: narration[1] || narration[2], style: 'reading', fillColor: '#E8EFEB' }]] },
         layout: {
           hLineWidth: () => 0,
           vLineWidth: i => i === 0 ? 2 : 0,
