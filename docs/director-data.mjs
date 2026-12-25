@@ -156,17 +156,17 @@ export function campaignKit(campaign) {
 }
 
 const str = { type: 'string' };
-const list = (items, maxItems) => ({ type: 'array', items, maxItems });
+const list = items => ({ type: 'array', items });
 const object = properties => ({ type: 'object', properties, required: Object.keys(properties) });
 
 export const kitSchema = object({
   theme: { type: 'string', enum: Object.keys(visualThemes) },
   cover: str,
-  portraits: list(object({ name: str, appearance: str, role: str }), 12),
+  portraits: list(object({ name: str, appearance: str, role: str })),
   scenes: list(object({
-    title: str, location: str, narration: str, encounter: str, treasure: str, cue: str, npcs: list(str, 6),
-    map: object({ name: str, terrain: str, zones: list(str, 6), links: list(str, 10) }),
-  }), 24),
+    title: str, location: str, narration: str, encounter: str, treasure: str, cue: str, npcs: list(str),
+    map: object({ name: str, terrain: str, zones: list(str), links: list(str) }),
+  })),
 });
 
 export function kitInstruction() {
