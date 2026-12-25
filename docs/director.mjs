@@ -62,6 +62,7 @@ export function mountDirector({ root, campaign, keyInput, onKit, onClose }) {
   const state = () => session.scenes[active().id] ||= blankScene();
   let selected = '';
   let share = false;
+  let localShare = false;
   let timer;
   let publishing = Promise.resolve();
   let destroyed = false;
@@ -79,7 +80,7 @@ export function mountDirector({ root, campaign, keyInput, onKit, onClose }) {
   function publish() {
     if (destroyed) return;
     const board = publicBoard(state(), kit, active());
-    channel?.postMessage({ board });
+    if (localShare) channel?.postMessage({ board });
     if (!share) return;
     clearTimeout(timer);
     timer = setTimeout(() => {
@@ -358,6 +359,9 @@ export function mountDirector({ root, campaign, keyInput, onKit, onClose }) {
   };
   byId('master-share').onclick = async () => {
     byId('master-share-tools').hidden = false;
+    byId('master-stop-share').hidden = false;
+    localShare = true;
+    publish();
     const url = tableUrl(room);
     byId('master-link').value = url;
     byId('master-player').href = url;
@@ -376,14 +380,15 @@ export function mountDirector({ root, campaign, keyInput, onKit, onClose }) {
   };
   byId('master-stop-share').onclick = async () => {
     share = false;
+    localShare = false;
     clearTimeout(timer);
+    if (channel) channel.postMessage({ board: {} });
     try {
       await publishing.catch(() => {});
       await serverRequest('/table/' + room, { writer, close: true });
       if (destroyed) return;
       byId('master-share-tools').hidden = true;
       byId('master-stop-share').hidden = true;
-      if (channel) channel.postMessage({ board: {} });
       message('Mesa retirada del enlace de jugadores.');
     } catch (error) { if (!destroyed) message(error.message); }
   };
