@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Crea, edita y guarda aventuras originales para tu mesa de rol.">
   <meta name="color-scheme" content="dark">
-  <title>Crónicas del Velo · Generador de campañas de rol</title>
+  <title>Forja de Aventuras · Generador de campañas de rol</title>
   <link rel="stylesheet" href="./style.css">
   <script src="./app.mjs" type="module"></script>
 </head>
 <body>
   <header class="top">
     <div class="shell top-inner">
-      <a class="brand" href="./" aria-label="Crónicas del Velo, inicio"><span aria-hidden="true">✦</span> Crónicas del Velo</a>
+      <a class="brand" href="./" aria-label="Forja de Aventuras, inicio"><span aria-hidden="true">✦</span> Forja de Aventuras</a>
       <nav aria-label="Principal"><a href="#crear">Crear campaña</a><a href="#biblioteca">Biblioteca</a></nav>
     </div>
   </header>
@@ -21,7 +21,7 @@
       <div class="shell hero-inner">
         <p class="kicker">Cuaderno del director de juego</p>
         <h1>Tu próxima<br>gran <em>aventura.</em></h1>
-        <p>Genera una campaña de rol con escenas, personajes, pistas y decisiones listas para preparar tu próxima sesión.</p>
+        <p>Crea, desarrolla, adapta o traduce campañas de rol y conviértelas en guías para dirigir en mesa.</p>
         <a class="button primary" href="#crear">Crear una campaña</a>
       </div>
     </section>
@@ -29,21 +29,35 @@
       <section id="crear" aria-labelledby="create-title">
         <div class="section-title"><h2 id="create-title">Diseña tu campaña</h2></div>
         <form id="form" class="surface">
+          <fieldset class="modes">
+            <legend>Qué quieres hacer</legend>
+            <label><input type="radio" name="mode" value="original" checked><span>Crear desde cero</span></label>
+            <label><input type="radio" name="mode" value="enrich"><span>Enriquecer</span></label>
+            <label><input type="radio" name="mode" value="adapt"><span>Adaptar sistema</span></label>
+            <label><input type="radio" name="mode" value="translate"><span>Traducir</span></label>
+          </fieldset>
+          <div class="source-panel">
+            <label for="source">Documento base <span id="source-required">(opcional)</span></label>
+            <input id="source" type="file" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown" aria-describedby="source-help">
+            <p class="muted" id="source-help">PDF, DOCX, TXT o Markdown, hasta 10 MB. Gemini usará el archivo como referencia al generar.</p>
+          </div>
           <label>Título <span>(opcional)</span><input name="title" maxlength="120" placeholder="La marea de los olvidados"></label>
           <div class="fields">
             <label>Sistema<select name="system"><option>Daggerheart</option><option>D&amp;D 5e</option><option>Pathfinder 2e</option><option>Reglas propias</option></select></label>
             <label>Ambientación<select name="genre"><option value="fantasia">Fantasía oscura</option><option value="misterio">Misterio</option><option value="espacio">Ciencia ficción</option></select></label>
             <label>Duración<select name="sessions"><option value="1">One-shot · 1 sesión</option><option value="3">Mini campaña · 3 sesiones</option><option value="6">Campaña · 6 sesiones</option></select></label>
             <label>Jugadores<select name="players"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
+            <label>Idioma de salida<select name="language"><option>Español</option><option>Inglés</option><option>Catalán</option><option>Francés</option><option>Italiano</option><option>Alemán</option></select></label>
+            <label>Nivel inicial o rango <span>(opcional)</span><input name="level" maxlength="100" placeholder="Ej. niveles 1–3"></label>
           </div>
-          <label>Premisa <span>(opcional)</span><textarea name="premise" rows="3" maxlength="3000" placeholder="Un faro se enciende cada noche en el fondo del mar…"></textarea></label>
-          <div class="actions"><button type="submit" value="local" class="primary">Generar campaña</button></div>
+          <label id="source-system" hidden>Sistema de origen <span>(opcional si figura en el archivo)</span><input name="sourceSystem" maxlength="80" placeholder="Ej. D&D 5e"></label>
+          <label>Premisa o indicaciones <span>(opcional)</span><textarea name="premise" rows="3" maxlength="6000" placeholder="Un faro se enciende cada noche en el fondo del mar…"></textarea></label>
           <details>
-            <summary>Usar Gemini con tu propia clave</summary>
-            <p class="muted" id="key-help">La clave y la premisa se envían a Google al generar con Gemini. La clave no se guarda en la biblioteca.</p>
+            <summary>Usar otra clave de Gemini</summary>
+            <p class="muted" id="key-help">Este campo es opcional. Si introduces una clave, se usa para esta generación y luego se borra del formulario.</p>
             <label>Clave de Google AI Studio<input name="key" type="password" autocomplete="off" aria-describedby="key-help"></label>
-            <button type="submit" value="gemini">Generar con Gemini</button>
           </details>
+          <div class="actions"><button type="submit" class="primary" id="generate">Generar campaña con Gemini</button><button type="button" id="cancel" hidden>Cancelar</button></div>
           <p id="status" role="status" hidden></p>
         </form>
       </section>
@@ -59,7 +73,6 @@
       </section>
     </div>
   </main>
-  <article id="print" aria-hidden="true"></article>
-  <footer class="shell footer">Crónicas del Velo</footer>
+  <footer class="shell footer">Forja de Aventuras</footer>
 </body>
 </html>

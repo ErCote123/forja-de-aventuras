@@ -50,6 +50,16 @@ h2 { font-size: clamp(1.7rem, 3vw, 2.2rem); font-weight: 500; }
 .surface, .campaign-card, .empty { border: 1px solid var(--border); padding: clamp(15px, 3vw, 26px); background: var(--surface); border-radius: 12px; }
 form, .fields, .library, #editor-body { display: grid; gap: 15px; }
 .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.modes { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.modes legend { margin-bottom: 8px; font-size: .94rem; font-weight: 650; }
+.modes label { position: relative; }
+.modes input { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; opacity: 0; }
+.modes span { height: 100%; display: grid; align-content: center; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
+.modes input:checked + span { background: var(--brown); border-color: var(--bronze); color: var(--text); }
+.modes input:focus-visible + span { outline: 2px solid var(--bronze); outline-offset: 3px; }
+.source-panel { background: var(--field); border-radius: 8px; padding: 12px; }
+.source-panel p { margin-top: 6px; font-size: .9rem; }
+.source-panel input { border-style: dashed; }
 label { display: block; font-size: .94rem; font-weight: 600; }
 label span, .muted { color: var(--muted); font-weight: 400; }
 input, select, textarea { display: block; width: 100%; margin-top: 5px; background: var(--field); border: 1px solid var(--border); border-radius: 6px; color: var(--text); padding: 9px 10px; }
@@ -72,18 +82,8 @@ details > :not(summary) { margin-top: 10px; }
 .empty { color: var(--muted); border-style: dashed; }
 #status, #library-status { color: var(--bronze); }
 .footer { padding-bottom: 28px; color: var(--muted); }
-#print { display: none; }
 @media (max-width: 700px) {
   .workspace { grid-template-columns: 1fr; }
   .hero.has-art { background-position: 64% center; }
 }
 @media (max-width: 370px) { .fields { grid-template-columns: 1fr; } }
-@media print {
-  :root { color-scheme: light; }
-  body { background: #fff; color: #141414; }
-  body > :not(#print) { display: none; }
-  #print { display: block; }
-  #print h1 { font-size: 34pt; letter-spacing: normal; }
-  #print h2 { font-size: 17pt; margin-top: 22px; break-after: avoid; }
-  #print p { white-space: pre-wrap; overflow-wrap: anywhere; }
-}

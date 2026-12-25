@@ -1,9 +1,13 @@
-# Crónicas del Velo
+# Forja de Aventuras
 
-Generador y editor de campañas de rol alojado en GitHub Pages. Abre la web para crear campañas sin registrarte. Los archivos de la aplicación están en `docs/`.
+Generador y editor de campañas de rol. La web está en [GitHub Pages](https://ercote123.github.io/forja-de-aventuras/). Incluye creación original, enriquecimiento, adaptación de sistema y traducción, con archivos base PDF, DOCX, TXT o Markdown.
 
-El generador del navegador combina escenarios, personajes y pistas en una aventura editable. La premisa escrita se añade como nota de preparación. El modo opcional Gemini usa la clave de Google AI Studio del visitante para incorporar la premisa en una campaña generada por el modelo. La clave se envía directamente a Google y no se conserva en la biblioteca.
+La aplicación usa Gemini. Por defecto solicita la generación a un servicio Node en Render, donde `GEMINI_API_KEY` se configura como secreto. El servicio aplica un límite diario configurable con `GEMINI_DAILY_LIMIT`, un límite por dirección y un tope de solicitudes simultáneas. El contador reside en memoria. Si el visitante introduce su propia clave, la solicitud va directamente a Google y la clave se utiliza solo para esa generación.
 
-Las campañas se guardan en el navegador. Exporta e importa JSON para moverlas entre dispositivos. Usa la opción de impresión del editor para guardar un PDF.
+Las campañas se guardan en la biblioteca del navegador y se pueden exportar como JSON. El PDF se descarga directamente con portada, índice navegable, numeración y recuadros para lectura en voz alta. Las estadísticas y perfiles caseros requieren revisión del director de juego.
 
-La aplicación ofrece perfiles narrativos para Daggerheart, D&D 5e, Pathfinder 2e y reglas propias. Consulta el reglamento de tu sistema para definir estadísticas y dificultad.
+## Servicio de generación
+
+Usa Node 24 y ejecuta `npm start`. Configura `GEMINI_API_KEY` en el entorno del servidor. `WEB_ORIGIN` acepta el origen de la web y usa `https://ercote123.github.io` por defecto. La ruta `/health` indica si el secreto está configurado.
+
+La web utiliza pdfmake 0.2.20 para la maquetación y fflate 0.8.2 para leer DOCX. Sus licencias están en `docs/vendor/`.

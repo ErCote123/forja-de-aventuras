@@ -1,6 +1,10 @@
-import { generateGemini, generateLocal, genreLabel, normalize, sections } from './generator.mjs';
+import { campaignSettings, generateGemini, genreLabel, normalize, sections } from './generator.mjs';
+import { readSource } from './source.mjs';
+import { downloadPdf } from './pdf.mjs';
 
-const storageKey = 'cronicas-del-velo:v1';
+const storageKey = 'forja-de-aventuras:v2';
+const legacyStorageKey = 'cronicas-del-velo:v1';
+const centralApi = 'https://forja-de-aventuras-api.onrender.com';
 const form = document.querySelector('#form');
 const library = document.querySelector('#library');
 const libraryStatus = document.querySelector('#library-status');
@@ -8,7 +12,11 @@ const editor = document.querySelector('#editor');
 const editorBody = document.querySelector('#editor-body');
 const saveStatus = document.querySelector('#save-status');
 const status = document.querySelector('#status');
+const sourceInput = document.querySelector('#source');
+const cancel = document.querySelector('#cancel');
+const generate = document.querySelector('#generate');
 let campaigns = [];
+let currentRequest;
 
 function message(node, text) {
   node.textContent = text;
@@ -75,17 +83,6 @@ function exportJson(campaign) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function printCampaign(campaign) {
-  const print = document.querySelector('#print');
-  print.replaceChildren(element('h1', campaign.title), element('p', description(campaign)));
-  for (const [key, name] of Object.entries(sections)) {
-    if (campaign.sections[key]) {
-      print.append(element('h2', name), element('p', campaign.sections[key]));
-    }
-  }
-  window.print();
-}
-
 function field(name, value, onChange, limit, multiline = false) {
   const label = element('label', name);
   const input = document.createElement(multiline ? 'textarea' : 'input');
@@ -108,9 +105,21 @@ function openEditor(campaign, saved = true) {
     if (upsert(normalize(draft), saveStatus)) saveStatus.textContent = 'Guardado en este navegador';
   };
   const controls = element('div', '', 'actions');
+  const pdfButton = button('Descargar PDF', async () => {
+    pdfButton.disabled = true;
+    pdfButton.textContent = 'Maquetando PDF…';
+    try {
+      await downloadPdf(normalize(draft));
+    } catch (error) {
+      saveStatus.textContent = error.message || 'No se pudo maquetar el PDF.';
+    } finally {
+      pdfButton.disabled = false;
+      pdfButton.textContent = 'Descargar PDF';
+    }
+  });
   controls.append(
     button('Exportar JSON', () => exportJson(draft)),
-    button('Imprimir o guardar PDF', () => printCampaign(draft)),
+    pdfButton,
     button('Eliminar campaña', () => {
       if (window.confirm(`¿Eliminar «${draft.title}» de este navegador?`)
         && persist(campaigns.filter(entry => entry.id !== draft.id), saveStatus)) {
@@ -127,37 +136,68 @@ function openEditor(campaign, saved = true) {
     field(name, draft.sections[key], value => {
       draft.sections[key] = value;
       save();
-    }, 24000, true));
+  }, 240000, true));
   editorBody.replaceChildren(controls, title, ...content);
   editor.hidden = false;
   document.querySelector('#editor-title').focus({ preventScroll: true });
   editor.scrollIntoView();
 }
 
+function updateMode() {
+  const mode = form.elements.mode.value;
+  document.querySelector('#source-required').textContent = mode === 'original' ? '(opcional)' : '(obligatorio)';
+  sourceInput.required = mode !== 'original';
+  document.querySelector('#source-system').hidden = mode !== 'adapt';
+}
+
+form.addEventListener('change', updateMode);
+updateMode();
+cancel.addEventListener('click', () => currentRequest?.abort());
+
+async function sharedGeneration(settings, source, signal) {
+  const response = await fetch(centralApi + '/generate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    signal: AbortSignal.any([signal, AbortSignal.timeout(240000)]),
+    body: JSON.stringify({ settings, source }),
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data) {
+    throw new Error(data?.error || 'Gemini compartido no está disponible. Inténtalo más tarde o usa tu propia clave.');
+  }
+  return normalize(data);
+}
+
 form.addEventListener('submit', async event => {
   event.preventDefault();
-  const { title, system, genre, sessions, players, premise } = Object.fromEntries(new FormData(form));
-  const settings = { title, system, genre, sessions, players, premise };
-  const useGemini = event.submitter?.value === 'gemini';
+  if (currentRequest) return;
+  const settings = campaignSettings(Object.fromEntries(new FormData(form)));
   const key = form.elements.key.value.trim();
-  if (useGemini && !key) {
-    message(status, 'Introduce una clave de Google AI Studio para usar Gemini.');
-    form.elements.key.focus();
-    return;
-  }
-  const buttons = [...form.querySelectorAll('button[type=submit]')];
-  buttons.forEach(node => { node.disabled = true; });
-  message(status, useGemini ? 'Gemini está redactando la campaña…' : 'Generando campaña…');
+  currentRequest = new AbortController();
+  generate.disabled = true;
+  cancel.hidden = false;
   try {
-    const campaign = useGemini ? await generateGemini(settings, key) : generateLocal(settings);
+    message(status, sourceInput.files.length ? 'Leyendo el documento base…' : 'Preparando la generación…');
+    const source = await readSource(sourceInput.files[0]);
+    currentRequest.signal.throwIfAborted();
+    message(status, 'Gemini está redactando las escenas y verificando cómo enlazan. Una campaña larga puede tardar varios minutos.');
+    const campaign = key
+      ? await generateGemini(settings, key, source, { signal: currentRequest.signal })
+      : await sharedGeneration(settings, source, currentRequest.signal);
     const saved = upsert(campaign, status);
     if (saved) message(status, 'Campaña guardada en la biblioteca.');
     openEditor(campaign, saved);
   } catch (error) {
-    message(status, error.name === 'TimeoutError' ? 'Gemini tardó demasiado. Vuelve a intentarlo.' : error.message);
+    const problem = currentRequest.signal.aborted ? 'Generación cancelada.'
+      : error.name === 'TimeoutError' ? 'Gemini tardó demasiado. Vuelve a intentarlo.'
+      : error instanceof TypeError ? 'No se pudo conectar con Gemini. Comprueba la conexión o prueba con tu propia clave.'
+      : error.message;
+    message(status, problem);
   } finally {
-    buttons.forEach(node => { node.disabled = false; });
-    if (useGemini) form.elements.key.value = '';
+    currentRequest = undefined;
+    generate.disabled = false;
+    cancel.hidden = true;
+    form.elements.key.value = '';
   }
 });
 
@@ -165,8 +205,8 @@ document.querySelector('#import').addEventListener('change', async event => {
   const file = event.target.files[0];
   event.target.value = '';
   if (!file) return;
-  if (file.size > 2000000) {
-    message(libraryStatus, 'El archivo supera el límite de 2 MB.');
+  if (file.size > 4000000) {
+    message(libraryStatus, 'El archivo supera el límite de 4 MB.');
     return;
   }
   try {
@@ -180,7 +220,7 @@ document.querySelector('#import').addEventListener('change', async event => {
 });
 
 try {
-  const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
+  const saved = JSON.parse(localStorage.getItem(storageKey) ?? localStorage.getItem(legacyStorageKey) ?? '[]');
   if (!Array.isArray(saved)) throw new Error('Biblioteca inválida');
   campaigns = saved.map(normalize);
 } catch {
