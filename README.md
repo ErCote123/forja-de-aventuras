@@ -6,9 +6,9 @@ La aplicación usa Gemini. Por defecto solicita la generación a un servicio Nod
 
 Las campañas se guardan en la biblioteca del navegador y se pueden exportar como JSON. El PDF se descarga directamente con portada, índice navegable, numeración y recuadros para lectura en voz alta. Las estadísticas y perfiles caseros requieren revisión del director de juego.
 
-Abre una campaña y selecciona **Dirigir campaña** para leer el guion por escenas, mover fichas, llevar las rondas y guardar notas privadas. **Compartir mesa** crea un enlace de solo lectura para los jugadores. El enlace muestra el mapa, el texto y las fichas que se revelen, caduca tras tres horas sin actualizaciones y puede cerrarse desde la mesa. Las sugerencias de tesoros, encuentros, desvíos y cambios de trama usan el contexto de la escena.
+Abre una campaña y selecciona **Dirigir campaña** para leer el guion por escenas, anticipar desvíos, preparar encuentros y tesoros y calcular la dificultad de una prueba. Cada escena conserva sus notas. Los mapas se pueden descargar como archivos independientes.
 
-Los mapas, retratos y portadas se renderizan en el navegador según el material de campaña y se colocan en el PDF. Desde la galería del director se puede usar una clave con cuota de Gemini Imagen para sustituir una portada o un retrato por una ilustración adicional. Las ilustraciones de ese tipo se guardan localmente en IndexedDB.
+La generación original y el enriquecimiento desarrollan el manuscrito por capítulos. El PDF incluye mapas junto al relato y un índice por escena. Puedes importar ilustraciones propias o usar una clave con cuota de Gemini Imagen para completar una campaña. Las ilustraciones añadidas se guardan en IndexedDB.
 
 ## Servicio de generación
 

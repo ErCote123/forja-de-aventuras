@@ -1,6 +1,7 @@
 import { campaignKit, directions, improvise, prepareDirector } from './director-data.mjs';
-import { createGeminiArt, coverArt, drawMap, gridColumns, gridRows, mapPlan, portraitArt, savedArt } from './art.mjs';
-import { publicBoard, serverRequest, tableChannel, tableUrl } from './table-share.mjs';
+import { createGeminiArt, importArt, coverArt, mapArt, portraitArt, savedArt } from './art.mjs';
+import { serverRequest } from './api.mjs';
+import { addIcon } from './icons.mjs';
 
 const element = (tag, text, cls) => {
   const node = document.createElement(tag);
@@ -9,38 +10,14 @@ const element = (tag, text, cls) => {
   return node;
 };
 
-function button(text, action, cls) {
-  const node = element('button', text, cls);
+function button(text, icon, action) {
+  const node = addIcon(element('button', text), icon);
   node.type = 'button';
   node.addEventListener('click', action);
   return node;
 }
 
-const colors = { PJ: '#5fd4af', Rival: '#f48f8f', PNJ: '#ffe19a' };
-
-export function drawTokens(ctx, tokens, selected = '') {
-  const width = ctx.canvas.width / gridColumns;
-  const height = ctx.canvas.height / gridRows;
-  ctx.font = 'bold 12px system-ui';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  for (const token of tokens) {
-    const x = (token.x + .5) * width;
-    const y = (token.y + .5) * height;
-    ctx.beginPath(); ctx.arc(x, y, 13, 0, Math.PI * 2);
-    ctx.fillStyle = token.color || colors.PNJ;
-    ctx.fill();
-    ctx.strokeStyle = token.id === selected ? '#ffffff' : '#101820';
-    ctx.lineWidth = token.id === selected ? 3 : 2;
-    ctx.stroke();
-    ctx.fillStyle = '#12202a';
-    ctx.fillText(token.name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').slice(0, 2).toUpperCase(), x, y);
-  }
-}
-
-function blankScene() {
-  return { notes: '', tokens: [], grid: true, suggestions: [], revealMap: false, revealText: false, sharedText: '', round: 1 };
-}
+const actionIcons = { treasure: 'coin', encounter: 'alert', detour: 'route', twist: 'compass', branches: 'route' };
 
 function loadSession(id) {
   try {
@@ -50,26 +27,27 @@ function loadSession(id) {
   return { current: 0, scenes: {} };
 }
 
+function probability(dice, modifier, dc) {
+  if (dice === '2d12') {
+    let successes = 0;
+    for (let a = 1; a <= 12; a++) for (let b = 1; b <= 12; b++) {
+      if (a + b + modifier >= dc) successes++;
+    }
+    return successes / 144;
+  }
+  return Math.min(20, Math.max(0, 21 + modifier - dc)) / 20;
+}
+
 export function mountDirector({ root, campaign, keyInput, onKit, onClose }) {
   root.hidden = false;
   let kit = campaignKit(campaign);
   const session = loadSession(campaign.id);
-  const room = crypto.randomUUID();
-  const writer = crypto.randomUUID();
-  const channel = tableChannel(room);
   const byId = id => root.querySelector('#' + id);
   const active = () => kit.scenes[session.current] || kit.scenes[0];
-  const state = () => session.scenes[active().id] ||= blankScene();
-  let selected = '';
-  let share = false;
-  let localShare = false;
-  let timer;
-  let publishing = Promise.resolve();
+  const state = () => session.scenes[active().id] ||= { notes: '', suggestions: [] };
   let destroyed = false;
   let request;
-  let artBusy = false;
-  let portraitOverrides = new Map();
-  let coverOverride;
+  let mapRevision = 0;
 
   function message(value) { byId('master-status').textContent = value; }
   function save() {
@@ -77,73 +55,10 @@ export function mountDirector({ root, campaign, keyInput, onKit, onClose }) {
     catch { message('La sesión no se pudo guardar en este navegador.'); }
   }
 
-  function publish() {
-    if (destroyed) return;
-    const board = publicBoard(state(), kit, active());
-    if (localShare) channel?.postMessage({ board });
-    if (!share) return;
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      publishing = publishing.catch(() => {}).then(() => !destroyed && serverRequest('/table/' + room, { writer, board }))
-        .catch(error => { if (!destroyed) message(error.message); });
-    }, 170);
-  }
-  if (channel) channel.onmessage = ({ data }) => { if (data?.request) publish(); };
-
-  function updateBoard() {
-    const canvas = byId('master-map');
-    const ctx = canvas.getContext('2d');
-    drawMap(ctx, kit, active(), state().grid);
-    drawTokens(ctx, state().tokens, selected);
-    publish();
-  }
-
-  function move(x, y) {
-    const token = state().tokens.find(item => item.id === selected);
-    if (!token) return;
-    token.x = Math.min(gridColumns - 1, Math.max(0, x));
-    token.y = Math.min(gridRows - 1, Math.max(0, y));
-    updateBoard();
-    save();
-  }
-
-  function updateRoster() {
-    const roster = byId('master-roster');
-    roster.replaceChildren();
-    for (const token of state().tokens) {
-      const row = element('div', '', 'roster-row');
-      const select = button(token.name, () => {
-        selected = token.id;
-        updateRoster();
-        updateBoard();
-        byId('master-map').focus();
-      }, 'token-name');
-      select.setAttribute('aria-pressed', String(token.id === selected));
-      select.style.setProperty('--token-color', token.color);
-      const hp = element('input');
-      hp.type = 'number';
-      hp.min = '0';
-      hp.max = '999';
-      hp.placeholder = 'PV';
-      hp.setAttribute('aria-label', 'PV de ' + token.name);
-      hp.value = token.hp || '';
-      hp.addEventListener('change', () => { token.hp = hp.value.trim() ? Math.max(0, Math.min(999, Number(hp.value))) : ''; save(); });
-      row.append(select, hp, button('Quitar', () => {
-        state().tokens = state().tokens.filter(item => item.id !== token.id);
-        if (selected === token.id) selected = '';
-        updateRoster(); updateBoard(); save();
-      }));
-      roster.append(row);
-    }
-    byId('token-help').textContent = state().tokens.length
-      ? 'Selecciona una ficha y pulsa una casilla o usa las flechas.' : 'Añade una ficha para colocarla en el tablero.';
-  }
-
   function paintStory() {
-    const scene = active();
     const target = byId('master-story');
     target.replaceChildren();
-    for (const line of scene.story.split('\n')) {
+    for (const line of active().story.split('\n')) {
       const text = line.replace(/\*\*/g, '').trim();
       if (!text) continue;
       const reading = /^(?:>\s*|(?:[-*]\s+)?(?:Lectura en voz alta|Texto para leer|Read aloud)\s*:\s*>?\s*)/i;
@@ -158,103 +73,158 @@ export function mountDirector({ root, campaign, keyInput, onKit, onClose }) {
     const scene = active();
     const cards = byId('master-cards');
     cards.replaceChildren();
-    for (const [label, body] of [['Encuentro', scene.encounter], ['Tesoro', scene.treasure], ['Pista o transición', scene.cue]]) {
+    for (const [label, body, icon] of [['Encuentro', scene.encounter, 'alert'], ['Tesoro', scene.treasure, 'coin'], ['Pista o transición', scene.cue, 'route']]) {
+      if (!body) continue;
       const card = element('article', '', 'scene-card');
-      card.append(element('h4', label), element('p', body || 'Sin detalle en esta escena.'));
+      card.append(addIcon(element('h4', label), icon), element('p', body));
       cards.append(card);
     }
     const suggestions = byId('master-suggestions');
     suggestions.replaceChildren();
     for (const item of state().suggestions) {
       const card = element('article', '', 'scene-card');
-      card.append(element('p', directions[item.kind] || 'Improvisación', 'kicker'), element('h4', item.title), element('p', item.detail, 'multiline'));
-      if (item.publicText) card.append(button(state().sharedText === item.publicText ? 'Retirar de la vista' : 'Mostrar a jugadores', () => {
-        state().sharedText = state().sharedText === item.publicText ? '' : item.publicText;
-        save(); publish(); paintCards();
-      }));
-      card.append(button('Añadir a mis notas', () => {
-        state().notes = [state().notes, item.title + '\n' + item.detail].filter(Boolean).join('\n\n');
+      card.append(addIcon(element('p', directions[item.kind] || 'Improvisación', 'kicker'), actionIcons[item.kind]),
+        element('h4', item.title), element('p', item.detail, 'multiline'));
+      if (item.check) {
+        const summary = element('p', 'Dificultad ' + item.check.dc + ' · Modificador ' + item.check.modifier, 'check-summary');
+        card.append(summary, button('Pasar a la calculadora', 'dice', () => {
+          byId('check-dc').value = item.check.dc;
+          byId('check-mod').value = item.check.modifier;
+          displayOdds();
+          byId('master-calculator').open = true;
+          byId('check-dc').focus();
+        }));
+      }
+      card.append(button('Añadir a mis notas', 'notes', () => {
+        state().notes = [state().notes, item.title + '\n' + item.detail].filter(Boolean).join('\n\n').slice(-12000);
         byId('master-notes').value = state().notes;
-        save();
-        message('Recurso incorporado a las notas de la escena.');
+        save(); message('Recurso incorporado a las notas de la escena.');
       }));
       suggestions.append(card);
     }
   }
 
-  function photo(canvas, override, alt) {
-    const img = element('img');
-    img.src = override || canvas.toDataURL('image/jpeg', .88);
-    img.alt = alt;
-    img.loading = 'lazy';
-    return img;
+  const mapImage = scene => savedArt(campaign, 'map', scene.id).then(value => value || mapArt(kit, scene).toDataURL('image/png'));
+
+  async function paintMap() {
+    const revision = ++mapRevision;
+    const scene = active();
+    const image = await mapImage(scene);
+    if (destroyed || revision !== mapRevision) return;
+    byId('master-map').src = image;
+    byId('master-map').alt = scene.map.name;
   }
 
-  function paintGallery() {
+  function chooseFile(kind, name, input, refresh) {
+    input.onchange = async () => {
+      if (!input.files[0]) return;
+      try {
+        await importArt(campaign, kind, name, input.files[0]);
+        if (!destroyed) { message('Ilustración guardada e incluida en la próxima exportación.'); refresh(); }
+      } catch (error) { if (!destroyed) message(error.message); }
+      finally { input.value = ''; }
+    };
+  }
+
+  function imageUpload(kind, name, refresh) {
+    const label = addIcon(element('label', 'Usar una imagen', 'button import'), 'image');
+    const input = element('input');
+    input.type = 'file';
+    input.accept = 'image/png,image/jpeg,image/webp';
+    input.setAttribute('aria-label', 'Usar una imagen para ' + (name || 'la portada'));
+    chooseFile(kind, name, input, refresh);
+    label.append(input);
+    return label;
+  }
+
+  async function paintGallery() {
     const gallery = byId('master-gallery');
-    const names = new Set(active().npcs);
-    const people = kit.portraits.filter(person => names.has(person.name));
-    const ordered = [...people, ...kit.portraits.filter(person => !names.has(person.name))];
+    const subjects = [
+      { kind: 'cover', name: '', label: 'Portada', subject: { description: kit.cover || campaign.title }, canvas: () => coverArt(campaign, kit) },
+      ...kit.portraits.map(person => ({ kind: 'portrait', name: person.name, label: person.name, subject: person, canvas: () => portraitArt(campaign, kit, person) })),
+    ];
+    const saved = await Promise.all(subjects.map(item => savedArt(campaign, item.kind, item.name)));
+    if (destroyed) return;
     gallery.replaceChildren();
-    const cover = element('article', '', 'gallery-cover');
-    cover.append(photo(coverArt(campaign, kit), coverOverride, 'Portada de ' + campaign.title), element('h4', 'Portada de campaña'));
-    cover.append(button('Ilustrar portada con Gemini', () => rerenderArt('cover', { description: kit.cover || campaign.title })));
-    gallery.append(cover);
-    for (const person of ordered) {
-      const card = element('article', '', 'portrait-card');
-      card.append(photo(portraitArt(campaign, kit, person), portraitOverrides.get(person.name), 'Retrato de ' + person.name),
-        element('h4', person.name), element('p', person.role || person.appearance, 'muted'),
-        button('Ilustrar retrato con Gemini', () => rerenderArt('portrait', person)));
+    for (const [index, item] of subjects.entries()) {
+      const card = element('article');
+      const img = element('img');
+      img.alt = item.label;
+      img.loading = 'lazy';
+      img.src = saved[index] || item.canvas().toDataURL('image/jpeg', .88);
+      card.append(img, element('h4', item.label), imageUpload(item.kind, item.name, paintGallery),
+        button('Generar ilustración', 'spark', () => illustrate(item.kind, item.subject, paintGallery)));
       gallery.append(card);
     }
   }
 
-  async function rerenderArt(kind, person) {
-    if (artBusy) return;
+  let illustrating = false;
+  async function illustrate(kind, subject, refresh) {
+    if (illustrating) return;
     const key = byId('master-key').value.trim();
-    if (!key) { message('Introduce una clave de Gemini con cuota de imagen para esta opción.'); byId('master-key').focus(); return; }
-    artBusy = true;
-    message('Gemini está ilustrando el recurso…');
+    if (!key) {
+      byId('master-art').open = true;
+      byId('master-key').focus();
+      message('Introduce una clave de Gemini con cuota de imagen.');
+      return;
+    }
+    illustrating = true;
+    message('Generando la ilustración…');
     try {
-      const image = await createGeminiArt(campaign, kit, kind, person, key);
-      if (destroyed) return;
-      if (kind === 'cover') coverOverride = image;
-      else portraitOverrides.set(person.name, image);
-      paintGallery();
-      message('Ilustración guardada en este navegador y lista para el PDF.');
-    } catch (error) {
-      if (!destroyed) message(error.message);
-    } finally { artBusy = false; }
+      await createGeminiArt(campaign, kit, kind, subject, key);
+      if (!destroyed) { message('Ilustración guardada para el PDF.'); refresh(); }
+    } catch (error) { if (!destroyed) message(error.message); }
+    finally { illustrating = false; }
   }
 
-  async function reloadArt() {
-    const currentKit = kit;
-    const images = await Promise.all(kit.portraits.map(async person => [person.name, await savedArt(campaign, 'portrait', person.name)]));
-    const cover = await savedArt(campaign, 'cover');
-    if (destroyed || kit !== currentKit) return;
-    portraitOverrides = new Map(images.filter(([, image]) => image));
-    coverOverride = cover;
-    paintGallery();
+  async function illustrateCampaign() {
+    if (illustrating) return;
+    const key = byId('master-key').value.trim();
+    if (!key) { byId('master-key').focus(); message('Introduce una clave de Gemini con cuota de imagen.'); return; }
+    const jobs = [
+      ['cover', '', { description: kit.cover || campaign.title }],
+      ...kit.portraits.map(person => ['portrait', person.name, person]),
+      ...kit.scenes.map(scene => ['map', scene.id, { id: scene.id, ...scene.map }]),
+    ];
+    illustrating = true;
+    try {
+      const missing = (await Promise.all(jobs.map(async job => await savedArt(campaign, job[0], job[1]) ? null : job))).filter(Boolean);
+      if (!missing.length) { message('La portada, los retratos y los mapas ya tienen ilustración.'); return; }
+      if (!window.confirm('Se solicitarán ' + missing.length + ' imágenes con la cuota de tu proyecto de Gemini. ¿Continuar?')) return;
+      for (const [index, [kind, , subject]] of missing.entries()) {
+        if (destroyed) break;
+        message('Ilustrando campaña · ' + (index + 1) + ' de ' + missing.length + '…');
+        await createGeminiArt(campaign, kit, kind, subject, key);
+      }
+      if (!destroyed) message('Ilustraciones de campaña guardadas para el PDF.');
+    } catch (error) {
+      if (!destroyed) message(error.message + ' Las imágenes ya terminadas se han guardado.');
+    } finally {
+      illustrating = false;
+      if (!destroyed) { paintGallery(); paintMap(); }
+    }
   }
 
   function selectScene(index) {
     session.current = Math.min(kit.scenes.length - 1, Math.max(0, index));
-    selected = '';
     const scene = active();
     byId('master-scenes').value = String(session.current);
     byId('master-scene-title').textContent = scene.title;
     byId('master-map-title').textContent = scene.map.name;
-    byId('master-zones').replaceChildren(...mapPlan(kit, scene).cells.map(room => element('li', room.name)));
     byId('master-notes').value = state().notes;
-    byId('master-grid').checked = state().grid;
-    byId('master-show-map').checked = state().revealMap;
-    byId('master-show-text').checked = state().revealText;
-    byId('master-round').textContent = 'Ronda ' + state().round;
     byId('master-prev').disabled = session.current === 0;
     byId('master-next').disabled = session.current >= kit.scenes.length - 1;
-    paintStory(); paintCards(); updateRoster(); updateBoard();
-    if (!byId('master-gallery-wrap').hidden) paintGallery();
-    save();
+    byId('master-map-actions').replaceChildren(
+      button('Descargar mapa', 'download', async () => {
+        const link = element('a');
+        link.href = await mapImage(scene);
+        link.download = (scene.map.name.replace(/[^\p{L}\p{N}-]+/gu, '-').replace(/^-|-$/g, '') || 'mapa') + (link.href.startsWith('data:image/jpeg') ? '.jpg' : '.png');
+        link.click();
+      }),
+      imageUpload('map', scene.id, paintMap),
+      button('Ilustrar mapa', 'spark', () => illustrate('map', { id: scene.id, ...scene.map }, paintMap)),
+    );
+    paintStory(); paintCards(); paintMap(); save();
   }
 
   function sceneOptions() {
@@ -266,136 +236,67 @@ export function mountDirector({ root, campaign, keyInput, onKit, onClose }) {
   }
 
   root.innerHTML = `
-    <div class="master-head"><div><p class="kicker">Mesa de dirección</p><h2 id="master-title" tabindex="-1"></h2></div>
-      <div class="actions"><button type="button" id="master-share">Compartir mesa</button><button type="button" id="master-close">Volver a la campaña</button></div></div>
-    <div id="master-share-tools" class="surface share-tools" hidden>
-      <label>Enlace para jugadores<input id="master-link" readonly></label>
-      <div class="actions"><a id="master-player" class="button" target="_blank" rel="noopener">Abrir vista de jugadores</a><button type="button" id="master-copy">Copiar enlace</button><button type="button" id="master-stop-share" hidden>Dejar de compartir</button></div>
-      <p class="muted">Solo se publica el material que reveles y las fichas visibles. El enlace caduca tras tres horas sin actualizaciones.</p>
-    </div>
+    <div class="master-head"><div><p class="kicker">Cuaderno de dirección</p><h2 id="master-title" tabindex="-1"></h2></div>
+      <button type="button" id="master-close">Volver a la campaña</button></div>
     <div class="master-nav"><label>Escena<select id="master-scenes"></select></label>
       <button id="master-prev" type="button">Anterior</button><button id="master-next" type="button">Siguiente</button>
     </div>
     <div class="master-columns">
       <section class="surface master-script">
         <h3 id="master-scene-title"></h3><div id="master-story" class="master-story"></div>
-        <label>Notas privadas<textarea id="master-notes" maxlength="6000" rows="4" placeholder="Decisiones, cambios y pistas pendientes"></textarea></label>
+        <label>Notas de la escena<textarea id="master-notes" maxlength="12000" rows="4" placeholder="Decisiones, cambios y pistas pendientes"></textarea></label>
       </section>
-      <section class="surface master-tools" aria-label="Tablero y recursos">
-        <div class="master-map-head"><h3 id="master-map-title"></h3><label class="inline"><input id="master-grid" type="checkbox"> Cuadrícula</label></div>
-        <canvas id="master-map" width="900" height="600" tabindex="0" aria-label="Tablero. Selecciona una ficha y usa las flechas para moverla."></canvas>
-        <details><summary>Leyenda del mapa</summary><ol id="master-zones" class="zones"></ol></details>
-        <div class="actions"><label class="inline"><input id="master-show-map" type="checkbox"> Revelar mapa</label><label class="inline"><input id="master-show-text" type="checkbox"> Revelar lectura</label></div>
-        <div class="encounter-head"><h4>Fichas de combate</h4><div class="actions"><span id="master-round"></span><button id="master-advance" type="button">Siguiente ronda</button></div></div>
-        <form id="master-token-form" class="master-token-form">
-          <label>Nombre<input name="name" maxlength="45" required placeholder="Nombre de la ficha"></label>
-          <label>Tipo<select name="side"><option>PJ</option><option>Rival</option><option>PNJ</option></select></label>
-          <button type="submit">Añadir ficha</button>
-        </form>
-        <p id="token-help" class="muted"></p><div id="master-roster"></div>
+      <section class="surface master-tools" aria-label="Recursos y mapa">
+        <h3>Decisiones de los personajes</h3>
+        <label>Qué ha cambiado <span>(opcional)</span><input id="master-instruction" maxlength="500" placeholder="Han entregado la llave a la facción rival"></label>
+        <div id="master-actions" class="actions"></div><div id="master-suggestions" class="master-cards"></div>
         <div id="master-cards" class="master-cards"></div>
+        <details id="master-calculator"><summary>Calculadora de dificultad</summary>
+          <div class="fields">
+            <label>Dados<select id="check-dice"><option value="d20">1d20</option><option value="2d12">2d12</option></select></label>
+            <label>Dificultad<input type="number" id="check-dc" min="1" max="60" value="15"></label>
+            <label>Modificador<input type="number" id="check-mod" min="-30" max="40" value="3"></label>
+          </div><p id="check-result" class="muted" aria-live="polite"></p>
+        </details>
+        <details open><summary id="master-map-title"></summary><img id="master-map" class="director-map" alt=""><div id="master-map-actions" class="actions"></div></details>
       </section>
     </div>
     <section class="surface director-extra">
-      <h3>Improvisar en la escena</h3>
-      <label>Qué acaba de ocurrir <span>(opcional)</span><input id="master-instruction" maxlength="500" placeholder="Los personajes han negociado con el guardia"></label>
-      <div id="master-actions" class="actions"></div><div id="master-suggestions" class="master-cards"></div>
-    </section>
-    <section class="surface director-extra">
-      <div class="actions"><button type="button" id="master-prepare">Preparar mapas y reparto con Gemini</button><button type="button" id="master-toggle-art" aria-expanded="false">Ver portada y retratos</button></div>
-      <div id="master-gallery-wrap" hidden>
-        <details><summary>Ilustraciones de Gemini con mi clave</summary>
-          <p class="muted">Gemini Imagen usa la cuota de pago de tu proyecto. Las ilustraciones se guardan en este navegador y sustituyen a las locales en el PDF.</p>
-          <label>Clave para ilustrar<input id="master-key" type="password" autocomplete="off"></label>
-        </details><div id="master-gallery" class="master-gallery"></div>
-      </div>
+      <div class="actions"><button type="button" id="master-prepare">Preparar mapas y reparto con Gemini</button></div>
+      <details id="master-art"><summary>Portada e ilustraciones del reparto</summary>
+        <p class="muted">Puedes incorporar tus imágenes o generar otras con una clave que tenga cuota de Gemini Imagen.</p>
+        <label>Clave para ilustrar<input id="master-key" type="password" autocomplete="off"></label>
+        <button type="button" id="master-illustrate">Ilustrar portada, mapas y reparto</button>
+        <div id="master-gallery" class="master-gallery"></div>
+      </details>
     </section>
     <p id="master-status" class="master-status" role="status"></p>`;
 
   byId('master-title').textContent = campaign.title;
+  addIcon(byId('master-close'), 'back');
+  addIcon(byId('master-prepare'), 'map');
+  addIcon(byId('master-illustrate'), 'image');
+  byId('master-illustrate').onclick = illustrateCampaign;
   byId('master-close').onclick = () => { cleanup(); onClose(); };
   byId('master-scenes').onchange = e => selectScene(Number(e.target.value));
   byId('master-prev').onclick = () => selectScene(session.current - 1);
   byId('master-next').onclick = () => selectScene(session.current + 1);
   byId('master-notes').oninput = e => { state().notes = e.target.value; save(); };
-  byId('master-grid').onchange = e => { state().grid = e.target.checked; save(); updateBoard(); };
-  byId('master-show-map').onchange = e => { state().revealMap = e.target.checked; save(); publish(); };
-  byId('master-show-text').onchange = e => { state().revealText = e.target.checked; save(); publish(); };
-  byId('master-advance').onclick = () => { state().round++; byId('master-round').textContent = 'Ronda ' + state().round; save(); };
-  byId('master-map').onclick = e => {
-    const rect = e.target.getBoundingClientRect();
-    const x = Math.floor((e.clientX - rect.left) / rect.width * gridColumns);
-    const y = Math.floor((e.clientY - rect.top) / rect.height * gridRows);
-    // Clicking an occupied cell selects its token only when none is already selected.
-    if (!selected) {
-      selected = state().tokens.find(token => token.x === x && token.y === y)?.id || '';
-      updateRoster(); updateBoard();
-      return;
-    }
-    move(x, y);
-  };
-  byId('master-map').onkeydown = e => {
-    const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-    const token = state().tokens.find(item => item.id === selected);
-    if (step && token) { e.preventDefault(); move(token.x + step[0], token.y + step[1]); }
-  };
-  byId('master-token-form').onsubmit = e => {
-    e.preventDefault();
-    if (state().tokens.length >= 30) { message('Esta escena admite hasta 30 fichas.'); return; }
-    const { name, side } = Object.fromEntries(new FormData(e.target));
-    if (!name.trim()) return;
-    const room = mapPlan(kit, active()).cells[0];
-    const token = { id: crypto.randomUUID(), name: name.trim(), color: colors[side], x: room.x + 1, y: room.y + 1, hp: '' };
-    state().tokens.push(token);
-    selected = token.id;
-    e.target.reset();
-    updateRoster(); updateBoard(); save();
-  };
-  byId('master-toggle-art').onclick = e => {
-    const wrap = byId('master-gallery-wrap');
-    wrap.hidden = !wrap.hidden;
-    e.target.setAttribute('aria-expanded', String(!wrap.hidden));
-    if (!wrap.hidden) { paintGallery(); reloadArt(); }
-  };
-  byId('master-share').onclick = async () => {
-    byId('master-share-tools').hidden = false;
-    byId('master-stop-share').hidden = false;
-    localShare = true;
-    publish();
-    const url = tableUrl(room);
-    byId('master-link').value = url;
-    byId('master-player').href = url;
-    try {
-      await serverRequest('/table/' + room, { writer, board: publicBoard(state(), kit, active()) });
-      if (destroyed) return;
-      share = true;
-      byId('master-stop-share').hidden = false;
-      publish();
-      message('Mesa compartida. Los jugadores solo verán lo que reveles.');
-    } catch (error) { if (!destroyed) message(error.message + ' La vista local sigue disponible.'); }
-  };
-  byId('master-copy').onclick = async () => {
-    try { await navigator.clipboard.writeText(byId('master-link').value); message('Enlace copiado.'); }
-    catch { byId('master-link').select(); message('Selecciona y copia el enlace.'); }
-  };
-  byId('master-stop-share').onclick = async () => {
-    share = false;
-    localShare = false;
-    clearTimeout(timer);
-    if (channel) channel.postMessage({ board: {} });
-    try {
-      await publishing.catch(() => {});
-      await serverRequest('/table/' + room, { writer, close: true });
-      if (destroyed) return;
-      byId('master-share-tools').hidden = true;
-      byId('master-stop-share').hidden = true;
-      message('Mesa retirada del enlace de jugadores.');
-    } catch (error) { if (!destroyed) message(error.message); }
-  };
+  byId('master-art').ontoggle = () => { if (byId('master-art').open) paintGallery(); };
+  byId('check-dice').value = campaign.system === 'Daggerheart' ? '2d12' : 'd20';
+  function displayOdds() {
+    const dc = byId('check-dc').valueAsNumber;
+    const modifier = byId('check-mod').valueAsNumber;
+    byId('check-result').textContent = Number.isFinite(dc) && Number.isFinite(modifier)
+      ? Math.round(probability(byId('check-dice').value, modifier, dc) * 100) + ' % de igualar o superar la dificultad con la suma indicada.'
+      : 'Indica la dificultad y el modificador.';
+  }
+  for (const id of ['check-dice', 'check-dc', 'check-mod']) byId(id).oninput = displayOdds;
+  displayOdds();
   byId('master-prepare').onclick = async () => {
     if (request) return;
     request = new AbortController();
-    message('Gemini está preparando retratos y zonas para cada escena…');
+    message('Preparando mapas y reparto…');
     try {
       const key = keyInput();
       campaign.kit = key ? await prepareDirector(campaign, key, request.signal)
@@ -404,12 +305,13 @@ export function mountDirector({ root, campaign, keyInput, onKit, onClose }) {
       kit = campaignKit(campaign);
       onKit(campaign.kit);
       sceneOptions(); selectScene(session.current);
-      message('Material de dirección actualizado. Los mapas y retratos se incluirán en el PDF.');
+      if (byId('master-art').open) paintGallery();
+      message('Material de dirección actualizado.');
     } catch (error) { if (!destroyed) message(error.message); }
     finally { request = undefined; }
   };
   for (const [kind, label] of Object.entries(directions)) {
-    const action = button(label, async () => {
+    const action = button(label, actionIcons[kind], async () => {
       if (request) return;
       request = new AbortController();
       action.disabled = true;
@@ -438,8 +340,6 @@ export function mountDirector({ root, campaign, keyInput, onKit, onClose }) {
   function cleanup() {
     destroyed = true;
     request?.abort();
-    channel?.close();
-    clearTimeout(timer);
     root.replaceChildren();
     root.hidden = true;
   }

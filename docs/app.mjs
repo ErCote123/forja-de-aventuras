@@ -2,7 +2,8 @@ import { campaignSettings, generateGemini, genreLabel, normalize, sections } fro
 import { readSource } from './source.mjs';
 import { downloadPdf } from './pdf.mjs';
 import { mountDirector } from './director.mjs';
-import { serverRequest } from './table-share.mjs';
+import { serverRequest } from './api.mjs';
+import { addIcon } from './icons.mjs';
 
 const storageKey = 'forja-de-aventuras:v2';
 const legacyStorageKey = 'cronicas-del-velo:v1';
@@ -33,8 +34,8 @@ function element(tag, text, className) {
   return node;
 }
 
-function button(text, action) {
-  const node = element('button', text);
+function button(text, action, icon) {
+  const node = addIcon(element('button', text), icon);
   node.type = 'button';
   node.addEventListener('click', action);
   return node;
@@ -69,7 +70,7 @@ function renderLibrary() {
   library.replaceChildren(...campaigns.map(campaign => {
     const card = element('article', '', 'campaign-card');
     const actions = element('div', '', 'actions');
-    actions.append(button('Abrir', () => openEditor(campaign)));
+    actions.append(button('Abrir', () => openEditor(campaign), 'book'));
     card.append(element('h3', campaign.title), element('p', description(campaign), 'muted'), actions);
     return card;
   }));
@@ -139,11 +140,12 @@ function openEditor(campaign, saved = true) {
     } finally {
       pdfButton.disabled = false;
       pdfButton.textContent = 'Descargar PDF';
+      addIcon(pdfButton, 'download');
     }
-  });
+  }, 'download');
   controls.append(
-    button('Dirigir campaña', enterDirector),
-    button('Exportar JSON', () => exportJson(draft)),
+    button('Dirigir campaña', enterDirector, 'compass'),
+    button('Exportar JSON', () => exportJson(draft), 'download'),
     pdfButton,
     button('Eliminar campaña', () => {
       if (window.confirm(`¿Eliminar «${draft.title}» de este navegador?`)
@@ -195,7 +197,7 @@ form.addEventListener('submit', async event => {
     message(status, sourceInput.files.length ? 'Leyendo el documento base…' : 'Preparando la generación…');
     const source = await readSource(sourceInput.files[0]);
     currentRequest.signal.throwIfAborted();
-    message(status, 'Gemini está redactando las escenas y verificando cómo enlazan. Una campaña larga puede tardar varios minutos.');
+    message(status, 'Preparando el argumento y desarrollando cada capítulo. Las campañas largas pueden tardar varios minutos.');
     const campaign = key
       ? await generateGemini(settings, key, source, { signal: currentRequest.signal })
       : await sharedGeneration(settings, source, currentRequest.signal);
@@ -242,3 +244,25 @@ try {
   message(libraryStatus, 'No se pudo leer la biblioteca local.');
 }
 renderLibrary();
+
+for (const [mode, icon] of Object.entries({ original: 'spark', enrich: 'tools', adapt: 'compass', translate: 'language' })) {
+  const label = form.querySelector('input[value="' + mode + '"] + span');
+  if (label) addIcon(label, icon);
+}
+addIcon(generate, 'spark');
+addIcon(document.querySelector('.hero .button'), 'book');
+const sampleButton = addIcon(document.querySelector('#open-sample'), 'image');
+sampleButton.onclick = async () => {
+  sampleButton.disabled = true;
+  try {
+    const existing = campaigns.find(campaign => campaign.id === 'muestra-saldeluna');
+    if (existing) { openEditor(existing); return; }
+    const response = await fetch(new URL('./ejemplo/saldeluna.json', import.meta.url));
+    if (!response.ok) throw new Error('No se pudo abrir la aventura ilustrada.');
+    const campaign = normalize(await response.json());
+    openEditor(campaign, upsert(campaign, libraryStatus));
+  } catch (error) {
+    message(libraryStatus, error.message);
+    document.querySelector('#biblioteca').scrollIntoView();
+  } finally { sampleButton.disabled = false; }
+};

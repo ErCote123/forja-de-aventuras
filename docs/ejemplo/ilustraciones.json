@@ -1,0 +1,5 @@
+{
+  "cover": { "": "portada.jpg" },
+  "portrait": { "Oda": "oda.jpg", "Nilo": "nilo.jpg" },
+  "map": { "escena-1": "embarcadero.jpg", "escena-2": "cripta.jpg" }
+}

@@ -1,0 +1,114 @@
+{
+  "title": "La brújula de Saldeluna",
+  "system": "Daggerheart",
+  "sourceSystem": "",
+  "genre": "fantasia",
+  "sessions": 1,
+  "players": 4,
+  "premise": "Oda, la farera, busca a su hermano Nilo. La única pista es una campana que suena bajo el viejo embarcadero. Incluye una escena en el embarcadero, conectado por una pasarela a un faro octogonal, y otra en una cripta inundada bajo el faro.",
+  "level": "nivel 1",
+  "language": "Español",
+  "mode": "original",
+  "id": "muestra-saldeluna",
+  "sourceName": "",
+  "kit": {
+    "theme": "coast",
+    "cover": "Un faro octogonal solitario bajo una tormenta nocturna, con una marea negra rompiendo contra rocas afiladas y un haz de luz titilante.",
+    "portraits": [
+      {
+        "name": "Oda",
+        "appearance": "Mujer madura de cabello gris recogido en un moño firme, viste un grueso abrigo de lana impermeable y lleva una linterna de latón.",
+        "role": "Farera y contratante"
+      },
+      {
+        "name": "Nilo",
+        "appearance": "Joven delgado con ropas marineras empapadas y manchas oscuras en los brazos debido al contacto con la bruma.",
+        "role": "Víctima y hermano desaparecido"
+      }
+    ],
+    "scenes": [
+      {
+        "title": "El Refugio de Oda",
+        "location": "Faro octogonal",
+        "narration": "Bienvenidos al faro de Saldeluna. El viento azota los cristales superiores y Oda os recibe con una mirada cargada de terror.",
+        "encounter": "Ninguno",
+        "treasure": "Llave del embarcadero",
+        "cue": "Entrar al faro huyendo de la tormenta",
+        "map": {
+          "name": "Planta Baja del Faro",
+          "terrain": "Piedra seca y madera",
+          "zones": [
+            "Entrada",
+            "Escritorio",
+            "Escaleras"
+          ],
+          "links": [
+            "0-1",
+            "1-2"
+          ]
+        },
+        "npcs": [
+          "Oda"
+        ]
+      },
+      {
+        "title": "El Viejo Embarcadero",
+        "location": "Pasarela de madera",
+        "narration": "La pasarela se extiende sobre un abismo de agua oscura. Bajo vuestros pies, un tañido sordo y metálico vibra en la madera.",
+        "encounter": "Tablas rotas y corrientes fuertes",
+        "treasure": "Ninguno",
+        "cue": "Cruzar la pasarela hacia el muelle",
+        "map": {
+          "name": "Pasarela Exterior",
+          "terrain": "Madera húmeda",
+          "zones": [
+            "Inicio",
+            "Centro",
+            "Compuerta"
+          ],
+          "links": [
+            "0-1",
+            "1-2"
+          ]
+        },
+        "npcs": []
+      },
+      {
+        "title": "La Cripta Inundada",
+        "location": "Cripta bajo el faro",
+        "narration": "El agua os llega hasta el pecho en esta cripta olvidada. En el centro, una campana sumergida vibra sin descanso.",
+        "encounter": "Ataque de sombras de la bruma",
+        "treasure": "Brújula antigua",
+        "cue": "Descender por la compuerta",
+        "map": {
+          "name": "Cripta Submarina",
+          "terrain": "Piedra inundada",
+          "zones": [
+            "Acceso",
+            "Altar",
+            "Celda de Nilo"
+          ],
+          "links": [
+            "0-1",
+            "1-2"
+          ]
+        },
+        "npcs": [
+          "Nilo"
+        ]
+      }
+    ]
+  },
+  "sections": {
+    "synopsis": "## Conflicto y Origen\n\nEl conflicto central de Saldeluna nace de la desaparición de Nilo, el hermano de Oda la farera, quien investigaba un sonido anómalo proveniente de las profundidades marinas bajo los cimientos de la estructura. La causa de esta crisis es una reliquia sumergida, una campana de hierro abisal que resuena con la marea y atrae a entidades de la bruma.\n\nComo consecuencia concreta, las mareas se han vuelto negras y viscosas, aislando el promontorio rocoso y corrompiendo la fauna local.\n\n## Secretos del Director y Vacíos de los Jugadores\n\nEl director sabe que Nilo no fue secuestrado, sino que voluntariamente descendió a la cripta inundada buscando apagar la campana, quedando atrapado en una cámara sellada por la presión del agua y la magia oscura. Los jugadores ignoran por completo la existencia de la cripta y creen que Nilo huyó por problemas con contrabandistas locales.",
+    "preparation": "## Sesión Cero y Vínculos\n\nDurante la sesión cero breve, los jugadores establecen por qué están en Saldeluna y qué deuda tienen con Oda. Un personaje puede ser su antiguo aprendiz, otro un mercader varado por la tormenta, y el tercero un mercenario contratado para proteger el faro.\n\n## Gancho y Cronología\n\nLa aventura comienza al anochecer, cuando la campana bajo el viejo embarcadero empieza a repicar con furia sin que haya badajo. Si nadie interviene en cuatro horas, la marea negra inundará la pasarela y despertará a un engendro de las profundidades.",
+    "scenes": "## Sesión 1: La Marea Negra\n\n### Escena 1: El Refugio de Oda\n\n> El hedor a salmuera estancada y cera derretida impregna el aire denso de la planta baja del faro. Afuera, el mar brama contra los cimientos de piedra con la furia ciega de una bestia herida, mientras las ráfagas de viento golpean los pesados tablones de roble de la puerta como nudillos desesperados. Dentro, la luz parpadeante de una única linterna de aceite dibuja sombras alargadas que danzan sobre paredes de piedra húmeda y mapas náuticos descoloridos. La madera cruje bajo los pies, un recordatorio constante de que la estructura misma parece ceder ante la presión de la marea negra que baña la costa.\n\nLos personajes entran al refugio octogonal huyendo de la tormenta que asola el promontorio. Oda los aguarda junto a la mesa del escritorio, con las manos aferradas a un abrigo grueso y la mirada vidriosa por el agotamiento. El mapa de la planta sitúa la entrada principal en el sur, conectada directamente mediante un pasillo corto con la zona del escritorio al norte, flanqueada por las escaleras en espiral que ascienden hacia la linterna apagada. Según las reglas de Daggerheart, los aventureros actúan primero al asegurar el perímetro y cerrar el pestillo contra el temporal.\n\nOda rompe el silencio con voz quebrada pero firme. Por favor, forasteros, escuchadme. Mi hermano Nilo bajó a investigar un sonido metálico bajo el faro hace tres noches y no ha vuelto. La marea se ha vuelto negra y viscosa desde entonces, y temo lo peor. Un personaje responde con escepticismo cruzándose de brazos. Si tu hermano simplemente huyó de los contrabandistas locales, ¿por qué deberíamos arriesgarnos en esta tormenta? Oda sacude la cabeza con desesperación y replica, golpeando la madera con los nudillos. ¡No fue ningún contrabandista! Nilo hablaba de una campana maldita enterrada en la cripta, algo que mi abuelo desenterró y que ahora atrae a las entidades de la bruma. Necesito que lo encontréis.\n\nPara profundizar en sus motivaciones, el director solicita una prueba de Presencia con dificultad moderada en el sistema. Si la superan, perciben que Oda oculta un detalle crucial sobre el pasado familiar y el origen de la campana. Sin tirada previa, un personaje observador que inspeccione el desorden del escritorio descubrirá una carta náutica tachada con tinta fresca y, escondida debajo, la llave del viejo embarcadero. Con este objeto en su poder, el grupo obtiene el enlace causal necesario para abrir la compuerta exterior y avanzar hacia la siguiente escena.\n\n**Desvíos y consecuencias**\n\nSi los jugadores deciden ignorar el gancho y se niegan a ayudar a Oda, la farera, agobiada por el pánico y el aislamiento, les revelará que la marea negra bloqueará toda ruta terrestre en menos de una hora, obligándoles a buscar refugio temporal en el embarcadero por pura supervivencia. Si el grupo falla la tirada para leer las intenciones de Oda o no registra el escritorio, perderán la pista directa de la llave, pero podrán encontrarla en los bolsillos del abrigo de Nilo si exploran posteriormente la cripta, o bien forzar la cerradura del muelle gastando un recurso de inventario en el sistema de Daggerheart.\n\nSi optan por negociar con los Pescadores Locales antes de aceptar la misión, estos aparecerán en la entrada exigiendo silencio bajo amenazas veladas. Oda les transmitirá entonces que los lugareños ocultan la ubicación exacta de la cripta por miedo a la maldición. Al fallar en las negociaciones, el grupo gastará valiosos puntos de esperanza y ganará la hostilidad abierta de la facción, lo que aumentará el peligro en los encuentros exteriores. El detalle determinante que garantizará la transición a la siguiente escena será la obtención de la llave del embarcadero o la rotura de la cerradura, permitiendo que el grupo cruce la pasarela hacia el muelle.\n\n### Escena 2: El Viejo Embarcadero\n\n> El olor a salitre rancio y algas podridas impregna el aire nocturno, mientras las olas negras golpean con furia los pilares de piedra del embarcadero. Bajo vuestros pies, la madera cruje con un estertor agónico y, resonando a través del tablaje, un tañido metálico y profundo marca los latidos de un corazón abisal. La lluvia cae con fuerza, azotando vuestros rostros en este rincón olvidado de Saldeluna, donde la marea parece tragarse la luz del faro.\n\nLa escena se desarrolla en el Viejo Embarcadero, un muelle de madera húmeda dividido en tres zonas conectadas: el Inicio junto al acantilado, el Centro donde la estructura se debilita, y la Compuerta final que sella el descenso. Los personajes comienzan en el Inicio. El agua helada y las corrientes turbulentas actúan primero en cada turno de Daggerheart, elevando el nivel del agua y amenazando con arrastrar a los aventureros hacia el mar abierto.\n\nAl avanzar hacia el Centro, el eco de una voz débil atraviesa el sonido del oleaje. Oda, con la mirada perdida en la oscuridad, grita desde la orilla: ¡No os acerquéis a la compuerta, el mar está vivo bajo las tablas! De inmediato, desde las sombras del muelle, emerge una figura encorvada que imita la voz de Nilo susurrando: Ayudadme a abrir, el frío me ahoga. Los jugadores deben decidir si confrontan esta trampa o ignoran la advertencia.\n\nPara alcanzar la compuerta y avanzar a la siguiente continuidad, los personajes deben superar un obstáculo físico. La prueba principal consiste en arrancar las tablas podridas que bloquean el mecanismo (Dificultad Moderada, tirada de Fuerza). Con un éxito, abren el paso gastando una provisión de equipo y descubren unas evidentes marcas de garras húmedas grabadas en el metal de la compuerta, pista decisiva que conecta con los cimientos. Como alternativa sin tirada, un personaje puede sacrificar un objeto personal pesado para hacer palanca, perdiendo dicho recurso permanentemente pero evitando el riesgo del fracaso. Si la tirada falla, las tablas ceden de golpe, provocando que la corriente arrastre a un personaje al agua helada (Efecto: daño menor y pérdida de iniciativa en el siguiente asalto).\n\nEn caso de que los aventureros decidan negociar con el supuesto Nilo en lugar de usar la fuerza, este exigirá una ofrenda de sangre o un objeto brillante antes de revelar la ubicación de la llave oculta en el abrigo de Nilo, un dato crucial que Oda transmitirá más tarde si confían en ella.\n\n**Desvíos y consecuencias**\n\nSi los jugadores deciden ignorar el gancho y se niegan a cruzar la pasarela, la marea negra subirá con violencia hasta inundar el camino principal, obligándoles a retroceder y buscar refugio en el faro de Oda, donde ella les confrontará directamente por su cobardía, entregándoles a regañadientes el mapa con la ubicación de la llave para deshacerse de su presencia. Pierden la oportunidad de encontrar las marcas de garras en el muelle, lo que incrementa la dificultad de la siguiente prueba de acceso.\n\nSi el grupo pierde la pista de las marcas y fracasa en las tiradas de investigación del muelle, la cerradura de la cripta no podrá abrirse por los medios habituales. Como consecuencia, gastarán valioso tiempo de aire y recursos de estrés intentando forzar el mecanismo oxidado. El detalle que les rescatará de este callejón sin salida será escuchar el tintineo de la brújula de Nilo resonando a través del metal, lo que les guiará directamente hacia el plan alternativo de descender por la compuerta usando la fuerza bruta sin necesidad de llave.\n\n### Escena 3: La Cripta Inundada\n\n> El agua helada os llega hasta el pecho en esta cripta olvidada, impregnada con un hedor a salmuera estancada y metal viejo. En el centro exacto de la sala circular, una campana de hierro abisal semisumergida vibra sin descanso con un zumbido gutural que os retumba en la muela, proyectando sombras retorcidas y alargadas sobre las columnas de piedra recubiertas de algas luminiscentes. \n\nOs halláis en la Cripta Submarina bajo el faro de Saldeluna. El mapa se divide en tres zonas interconectadas: la zona de Acceso donde habéis descendido por la compuerta, el Altar central donde descansa el artefacto y la Celda de Nilo al fondo, tras una pesada reja de hierro oxidado. Los PJ actúan primero al emerger del agua. Nilo se encuentra atrapado en la celda posterior y, al veros llegar, se aferra a los barrotes con manos amoratadas.\n\n- No os acerquéis... la campana os marcará como a mí -advierte Nilo con voz débil y susurrante, tosiendo agua negra antes de desplomarse contra el suelo húmedo.\n\n- ¡Ayudadle a salir de ahí o esta marea nos tragará a todos! -grita Oda desde la compuerta superior, arrojando una antorcha que chisporrotea en el agua.\n\nPara liberar a Nilo debéis superar la pesada reja atascada por la corrosión. En términos de Daggerheart, esto requiere una tirada de Fuerza (Dificultad Alta, 15). Si el grupo falla, la estructura cede parcialmente y se gasta una esperanza o un recurso vital del equipo, provocando que la marea interior suba hasta el cuello y obligando a buscar la llave maestra tallada en el altar lateral sin tirada adicional, a cambio de perder valioso tiempo de oxígeno. Las inscripciones rúnicas sobre el altar revelan la pista clave: la campana solo silenciará su eco si se golpea con un metal puro mientras resuena la marea baja.\n\n**Desvíos y consecuencias**\n\nSi los personajes ignoran el gancho de la cripta y deciden huir hacia el pueblo, los Pescadores Locales los interceptarán en el viejo embarcadero con hostilidad y silencio, negándose a abrir las puertas hasta que entreguen cualquier objeto del faro; en este caso, Oda transmite la urgencia de rescatar a su hermano bajo amenaza de exilio. Si pierden la pista de la llave por la corrosión, el detalle que les salvará será el abrigo de Nilo, encontrado flotando en el acceso, cuyos bolsillos guardan una copia de la combinación de la cerradura. Si intentan negociar con las entidades de la bruma que protegen la campana, perderán la mitad de sus puntos de vida actuales o un rasgo de equipo debido a la corrupción marina, pero obtendrán a cambio el acceso directo a la celda sin necesidad de superar pruebas de fuerza. El detalle imperativo que conducirá a la siguiente escena es la recuperación de la brújula antigua en el fondo del altar tras silenciar la campana, cuyo cristal roto comienza a girar violentamente señalando el mar abierto.",
+    "cast": "## Reparto Principal\n\n- Oda: Voz firme pero quebrada. Motivación: Encontrar a su hermano. Secreto: Sabe que la campana maldita fue desenterrada por su abuelo. Relación: Hermana de Nilo. Tras decisiones: Su confianza en los PJ aumenta o decae.\n- Nilo: Voz débil y sussurrante. Motivación: Destruir la maldición. Secreto: Ha comenzado a mutar por el agua. Relación: Hermano de Oda. Tras decisiones: Recupera la cordura o sucumbe.\n\n## Facciones\n\n- Los Pescadores Locales: Agenda mantener el secreto de la campana para evitar el pánico. Respuesta: Hostilidad y silencio ante los forasteros.",
+    "locations": "## Localizaciones Principales\n\n- El Faro Octogonal: Piedra gris, olor a aceite de ballena y humedad. Conectado al acantilado y a la pasarela. Entradas por la puerta principal. Amenazas: Suelo resbaladizo. Hallazgos: Diario de Nilo.\n- La Cripta Inundada: Humedad extrema, oscuridad total, eco metálico. Conectada al fondo del embarcadero. Entradas por la compuerta inferior. Amenazas: Ahogamiento y criaturas de la bruma. Hallazgos: Llave de bronce.",
+    "encounters": "## Encuentros y Dificultad\n\n- Objetivo: Sobrevivir a la trampa de la cripta y rescatar a Nilo.\n- Terreno: Suelo mojado, difícil movimiento.\n- Reloj: Cuatro segmentos antes de que la marea bloquee la salida.\n- Escalado: Añadir un eslabón corrompido por cada fallo crítico.\n- Desenlaces: Victoria con Nilo a salvo o derrota con la inundación total.",
+    "clues": "## Pistas Decisivas\n\n- La ubicación de la llave: Vía uno, en el escritorio de Oda; vía dos, tallada en el mapa del faro; vía tres, encontrada en los bolsillos del abrigo de Nilo si se recupera. Si se pierde, la cerradura puede ser forzada.",
+    "endings": "## Desenlaces\n\n- Consecuencias inmediatas: El faro recupera su luz clara y la marea negra retrocede.\n- Recompensas: La brújula antigua de la familia y el eterno agradecimiento de Oda.\n- Ganchos opcionales: La brújula señala ahora hacia una isla desconocida en alta mar.",
+    "reference": "## Referencia Rápida\n\n- Secuencia: Escena 1 (El Refugio de Oda) -> Escena 2 (El Viejo Embarcadero) -> Escena 3 (La Cripta Inundada).\n- PNJ Clave: Oda y Nilo.\n- Reloj Activo: Inundación de la cripta en cuatro marcas.",
+    "review": "## Coherencia y Revisión\n\nSe ha verificado la causalidad entre la apertura de la compuerta y el acceso a la cripta. Las pistas sobre la llave están duplicadas en ubicaciones lógicas para evitar bloqueos. Toda la información procede de la premisa original sobre Saldeluna."
+  }
+}
