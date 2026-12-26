@@ -125,8 +125,8 @@ async function expandScenes(campaign, key, signal) {
     return { title: scene.title, body: response.scene.trim() + '\n\n**Desvíos y consecuencias**\n\n' + response.contingencies.trim() };
   }
   const tasks = groups.flatMap((group, index) => group.items.map(scene => ({ scene, index })));
-  for (let index = 0; index < tasks.length; index += 3) {
-    const batch = tasks.slice(index, index + 3);
+  for (let index = 0; index < tasks.length; index += 2) {
+    const batch = tasks.slice(index, index + 2);
     const written = await Promise.all(batch.map(({ scene }) => writeScene(scene)));
     written.forEach((value, i) => (expanded[batch[i].index] ||= []).push(value));
   }

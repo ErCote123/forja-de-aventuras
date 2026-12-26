@@ -177,7 +177,8 @@ export function kitInstruction() {
 }
 
 export async function geminiJson(prompt, schema, key, signal) {
-  const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent', {
+  const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
+  const payload = {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(90000)]) : AbortSignal.timeout(90000),
@@ -185,7 +186,15 @@ export async function geminiJson(prompt, schema, key, signal) {
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: { responseMimeType: 'application/json', responseSchema: schema, maxOutputTokens: 11000 },
     }),
-  });
+  };
+  let response = await fetch(endpoint, payload);
+  for (const delay of [1000, 2600]) {
+    if (![500, 502, 503, 504].includes(response.status)) break;
+    await response.body?.cancel();
+    await new Promise(resolve => setTimeout(resolve, delay));
+    payload.signal.throwIfAborted();
+    response = await fetch(endpoint, payload);
+  }
   if (!response.ok) throw new Error(response.status === 429 ? 'Gemini ha alcanzado su cuota. Inténtalo más tarde.' : 'Gemini devolvió HTTP ' + response.status + '.');
   const data = await response.json();
   const parts = data.candidates?.[0]?.content?.parts || [];
